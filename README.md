@@ -66,7 +66,7 @@ sahkosopimusneuvoja/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset
-tests/              pytest-testit (27)
+tests/              pytest-testit (29)
 pyproject.toml
 ```
 
