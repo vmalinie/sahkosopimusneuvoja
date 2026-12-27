@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sähkösopimusneuvoja</title>
+  <link rel="stylesheet" href="tyyli.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>Sähkösopimusneuvoja</h1>
+  <div class="sub">Mitä sopimus tulisi maksamaan sinun kulutuksellasi — ja miksi.
+    Tiedostosi ei poistu tältä koneelta.</div>
+
+  <form class="card" id="lomake" novalidate>
+    <label for="tiedosto">Kulutustiedosto (Fingrid Datahubin vienti)</label>
+    <input type="file" id="tiedosto" accept=".csv,text/csv">
+    <div class="hint">Lataa oma mittarointi osoitteesta
+      <a href="https://oma.datahub.fi/" target="_blank" rel="noopener noreferrer">oma.datahub.fi</a>
+      → <em>Omat tiedot</em> → <em>Kulutustiedot</em>, ja tallenna CSV-tiedostona.
+      <span id="tiedostotieto"></span></div>
+
+    <div class="row">
+      <div>
+        <label for="alku">Ajanjakso alkaa</label>
+        <input type="month" id="alku" name="alku" value="2024-01">
+      </div>
+      <div>
+        <label for="loppu">Ajanjakso päättyy</label>
+        <input type="month" id="loppu" name="loppu">
+      </div>
+    </div>
+    <div class="hint">Valinnainen: voit valita ajanjakson itse. Oletuksena tammikuu 2024 –
+      viimeisin täysi kuukausi.</div>
+
+    <button type="submit" id="aja">Analysoi</button>
+  </form>
+
+  <div id="tulos" aria-live="polite"></div>
+
+  <div class="foot">Paikallinen käyttöliittymä · tiedot käsitellään tällä koneella</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

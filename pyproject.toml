@@ -1,0 +1,12 @@
+[project]
+name = "sahkosopimusneuvoja"
+version = "0.1.0"
+description = "Sähkösopimusneuvoja — mitä sopimus tulisi maksamaan sinun kulutuksellasi"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+sahkosopimusneuvoja = "sahkosopimusneuvoja.gui:main"
+
+[tool.setuptools]
+packages = ["sahkosopimusneuvoja"]
