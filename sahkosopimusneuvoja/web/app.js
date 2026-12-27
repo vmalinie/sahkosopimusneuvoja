@@ -8,13 +8,6 @@ const TUNNIT = 3600 * 1000;
 const KUUKAUDET = ["tammikuu", "helmikuu", "maaliskuu", "huhtikuu", "toukokuu", "kesäkuu",
   "heinäkuu", "elokuu", "syyskuu", "lokakuu", "marraskuu", "joulukuu"];
 
-const TYYPPINIMET = {
-  spot: "Pörssisähkö + marginaali",
-  hybridi: "Kiinteä + kulutusvaikutus",
-  kiintea: "Kiinteä hinta",
-  kausi: "Kausituote",
-};
-
 let tiedostoTeksti = null;
 
 function kuukausi(date) {
@@ -502,38 +495,12 @@ function tarjouksetOsio(tulos) {
     "Tehollinen hinta sisältää kulutusvaikutuksen (1 + kv) ja pörssisopimuksessa " +
     "marginaalin; kiinteässä hinnassa kulutusvaikutusta ei ole. Kustannus sisältää " +
     "perusmaksut kampanja huomioiden. Ero pörssiin vertaa samanpituiseen jaksoon " +
-    "pörssisopimuksella. Hajontalukuihin (kohta 7) käytetään vuosivaihtelua σ = " +
+    "pörssisopimuksella. Hajontalukuihin (kohta 6) käytetään vuosivaihtelua σ = " +
     luku(fo.sigma, 2) + ".", "huom"));
   return osio4;
 }
 
-// --- 5. tarjoukset toteutuneella jaksolla -----------------------------------
-
-function toteutuneetOsio(tulos) {
-  const osio5 = osio("5. Oomi-tarjousten hinnat toteutuneella jaksolla");
-  const rivit = tulos.offers.map((o, i) => {
-    const nimi = solmu("span", o.name + (o.campaign ? " (" + o.campaign + ")" : ""));
-    if (i === 0) nimi.className = "halvin";
-    return [
-      nimi,
-      TYYPPINIMET[o.kind] || o.kind,
-      luku(o.energy_c_kwh, 2) + " c/kWh",
-      luku(o.base_fees_eur, 2) + " €",
-      luku(o.total_eur, 2) + " €",
-    ];
-  });
-  osio5.appendChild(taulukko(
-    ["Sopimus", "Tyyppi", "Energia", "Perusmaksut", "Yhteensä"], rivit, "numerot"));
-  osio5.appendChild(solmu("p",
-    "Energia on sopimuksen keskihinta sinun kulutuspainollasi; yhteensä sisältää myös " +
-    "perusmaksut kampanja huomioiden. " +
-    (tulos.offers_fetched ? "Oomin hinnat haettu " + tulos.offers_fetched + ". " : "") +
-    "Tämä vertailu laskee sopimukset toteutuneilla spot-hinnoilla, joten se ei ennusta " +
-    "tulevaa; futuurimarkkinan hinta on kohdassa 3 ja tarjoukset siitä kohdassa 4.", "huom"));
-  return osio5;
-}
-
-// --- 6. sama päätös menneisyydessä ------------------------------------------
+// --- 5. sama päätös menneisyydessä ------------------------------------------
 
 function paatosTaulukko(rivit) {
   const solut = rivit.map((r) => {
@@ -556,20 +523,20 @@ function paatosTaulukko(rivit) {
 
 function menneisyysOsio(tulos) {
   const h = tulos.history;
-  const osio6 = osio("6. Sama päätös menneisyydessä");
+  const osio5 = osio("5. Sama päätös menneisyydessä");
   if (!h.quarterly.length && !h.monthly.length) {
-    osio6.appendChild(solmu("p",
+    osio5.appendChild(solmu("p",
       "Menneitä päätöksiä ei voitu laskea: hintahistoriaa tai toteutuneita pörssihintoja " +
       "ei ollut tarpeeksi.", "huom"));
-    return osio6;
+    return osio5;
   }
-  osio6.appendChild(solmu("p",
+  osio5.appendChild(solmu("p",
     "Mitä kukin valinta olisi maksanut sitä seuranneina kuukausina: päätöshetken 2 vuoden " +
     "kiinteä hinta Energiaviraston hintatilastosta kulutusluokassa " + h.class +
     ", oma mitattu kulutuksesi, ja hybridi hinnoiteltuna tuolla kiinteällä hinnalla − " +
     luku(h.hybrid_discount, 1) + " c/kWh, kuten Oomi hinnoittelee Jousto 24 kk:n Kiinteä " +
     "24 kk:n alle."));
-  osio6.appendChild(solmu("p",
+  osio5.appendChild(solmu("p",
     "Toteutuneet pörssihinnat ovat käytössä " + h.spot_end + " loppuun asti. Jokainen rivi kattaa " +
     "enintään 24 kuukautta, lyhennettynä sieltä mihin data riittää — Kk-sarake kertoo " +
     "montako."));
@@ -582,8 +549,8 @@ function menneisyysOsio(tulos) {
   ];
   lohkot.forEach(([otsikko, rivit, voitot]) => {
     if (!rivit.length) return;
-    osio6.appendChild(solmu("h3", otsikko, "alotsikko"));
-    osio6.appendChild(paatosTaulukko(rivit));
+    osio5.appendChild(solmu("h3", otsikko, "alotsikko"));
+    osio5.appendChild(paatosTaulukko(rivit));
     const summa = solmu("p", "Pörssi voitti ");
     summa.appendChild(solmu("strong", String(voitot.spot)));
     summa.appendChild(document.createTextNode(", hybridi "));
@@ -591,7 +558,7 @@ function menneisyysOsio(tulos) {
     summa.appendChild(document.createTextNode(", kiinteä "));
     summa.appendChild(solmu("strong", String(voitot.fixed)));
     summa.appendChild(document.createTextNode(" / " + rivit.length + "."));
-    osio6.appendChild(summa);
+    osio5.appendChild(summa);
   });
 
   if (h.best && h.worst) {
@@ -600,19 +567,19 @@ function menneisyysOsio(tulos) {
     paras.appendChild(document.createTextNode(" (päätös " + h.best.start + "). Huonoin: hävisi "));
     paras.appendChild(solmu("strong", luku(h.worst.gain, 0) + " €"));
     paras.appendChild(document.createTextNode(" (päätös " + h.worst.start + ")."));
-    osio6.appendChild(paras);
+    osio5.appendChild(paras);
   }
-  return osio6;
+  return osio5;
 }
 
-// --- 7. suositus -------------------------------------------------------------
+// --- 6. suositus -------------------------------------------------------------
 
 function suositusOsio(tulos) {
   const fo = tulos.forward_offers;
-  const osio7 = osio("7. Suositus");
+  const osio6 = osio("6. Suositus");
   if (!fo.offers.length) {
-    osio7.appendChild(solmu("p", "Ei tarjouksia, joista suositusta voisi laskea.", "huom"));
-    return osio7;
+    osio6.appendChild(solmu("p", "Ei tarjouksia, joista suositusta voisi laskea.", "huom"));
+    return osio6;
   }
   const spot = fo.offers.find((o) => o.kind === "spot");
   const voittaja = fo.offers.find((o) => o.name === fo.winner);
@@ -620,7 +587,7 @@ function suositusOsio(tulos) {
   lista.className = "suositus";
 
   if (fo.stay_on_spot || !voittaja) {
-    osio7.appendChild(solmu("p", "Pysy pörssisopimuksessa.", "suositusotsikko"));
+    osio6.appendChild(solmu("p", "Pysy pörssisopimuksessa.", "suositusotsikko"));
     lista.appendChild(solmu("li",
       "Pörssisopimus maksaa kulutuksellasi noin " + luku(spot.effective_c_kwh, 2) +
       " c/kWh. Halvin kiinteähintainen tarjous on " +
@@ -633,7 +600,7 @@ function suositusOsio(tulos) {
     const nimi = voittaja.name;
     const h3 = solmu("p", null, "suositusotsikko");
     h3.appendChild(solmu("strong", "Ota " + nimi + "."));
-    osio7.appendChild(h3);
+    osio6.appendChild(h3);
 
     const ero = Math.abs(voittaja.vs_spot_eur || 0);
     const li1 = document.createElement("li");
@@ -668,13 +635,13 @@ function suositusOsio(tulos) {
         "oikeastaan rahakysymys. Kysymys on siitä, haluatko maksaa hieman katon " +
         "pahimmasta tapauksesta vai ottaa halvemman keskiarvon ja riskin. Molemmat " +
         "vastaukset ovat perusteltuja.", "huom");
-      osio7.appendChild(lista);
-      osio7.appendChild(huom);
-      return osio7;
+      osio6.appendChild(lista);
+      osio6.appendChild(huom);
+      return osio6;
     }
   }
-  osio7.appendChild(lista);
-  return osio7;
+  osio6.appendChild(lista);
+  return osio6;
 }
 
 // --- koko tulos ---------------------------------------------------------------
@@ -723,7 +690,6 @@ function piirra(tulos) {
   }
 
   box.appendChild(tarjouksetOsio(tulos));
-  box.appendChild(toteutuneetOsio(tulos));
   box.appendChild(menneisyysOsio(tulos));
   box.appendChild(suositusOsio(tulos));
 }

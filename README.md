@@ -39,8 +39,8 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 - Futuurit: Euronextin selvityshinnat, Suomen alue = järjestelmähinta + EPAD
   (NSBM+HLBM, NSBQ+HLBQ, NSBY+HLBY), käyrä 24 kk: kuukaudet -> neljännekset -> vuodet
 - Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva;
-  12 kuukauden määräaikaiset jätetään pois (`drop_short_terms`), vertailussa vain
-  24 kk ja toistaiseksi voimassa olevat
+  12 kuukauden määräaikaiset ja Oomi Vakaa jätetään pois (`drop_short_terms`),
+  vertailussa vain 24 kk määräaikaiset ja pörssisopimus
 - Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
 - Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
 
@@ -70,8 +70,8 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh
 - Käyttöliittymä: yhteenveto (keskimääräinen vuosi taulukon kuukausikeskiarvoista ja
   mittausvälin vaihdos 60 -> 15 min), valkoiset kuvaajakortit (tuntijakauma, forward-käyrä
-  ja oma kulutus), §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §6 menneet
-  päätökset, §7 suositus lukuineen
+  ja oma kulutus), §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §5 menneet
+  päätökset, §6 suositus lukuineen
 
 **Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
 - `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen

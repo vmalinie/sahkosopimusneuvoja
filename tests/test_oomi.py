@@ -129,6 +129,7 @@ def test_drop_short_terms_removes_12_month_contracts():
         oomi.Offer("Oomi Kiinteä 24 kk", oomi.KIND_FIXED, 9.99, "c/kWh"),
         oomi.Offer("Oomi Aktiivinen", oomi.KIND_SPOT, 0.60, "c/kWh"),
         oomi.Offer("Oomi Sesonki 12 kk", oomi.KIND_SEASONAL, 12.49, "c/kWh"),
+        oomi.Offer("Oomi Vakaa", oomi.KIND_FIXED, 13.90, "c/kWh"),
     ]
     assert [o.name for o in oomi.drop_short_terms(offers)] == [
         "Oomi Jousto 24 kk", "Oomi Kiinteä 24 kk", "Oomi Aktiivinen",
@@ -139,3 +140,4 @@ def test_shipped_snapshot_has_no_12_month_contracts_after_filtering():
     offers = oomi.drop_short_terms(oomi.comparable(oomi.load_snapshot()))
     assert offers
     assert not any(o.name.endswith("12 kk") for o in offers)
+    assert not any(o.name == "Oomi Vakaa" for o in offers)
