@@ -1,12 +1,12 @@
-product,price,unit,label,campaign,date
-Oomi Jousto 24 kk,9.19,c/kWh,Kiinteähintainen energia,4 kk ilmainen perusmaksu,2026-12-27
-Oomi Mobiili 5G 300M,26.99,€/kk,,Puhelinliittymä,2026-12-27
-Oomi Aktiivinen,0.60,c/kWh,Marginaali,4 kk ilmainen perusmaksu,2026-12-27
-Oomi Jousto 12 kk,9.79,c/kWh,Kiinteähintainen energia,,2026-12-27
-Oomi Vakaa,13.90,c/kWh,Energia,,2026-12-27
-Oomi Kiinteä 12 kk,10.59,c/kWh,Energia,,2026-12-27
-Oomi Kiinteä 24 kk,9.99,c/kWh,Energia,2 kk ilmainen perusmaksu,2026-12-27
-Oomi Kertavaihto,1.70,c/kWh,,Lisäpalvelu,2026-12-27
-Oomi Uusiutuva,1.72,c/kWh,,Lisäpalvelu,2026-12-27
-Oomi Hiilineutraali,4.96,€/kk,,Lisäpalvelu,2026-12-27
-Oomi Sesonki 12 kk,12.49,c/kWh,,,2026-12-27
+product,kind,price,unit,label,campaign,base_fee,free_months,kv_reference,summer_margin,date
+Oomi Jousto 24 kk,hybridi,9.19,c/kWh,Kiinteähintainen energia,4 kk ilmainen perusmaksu,5.90,4,0.05,,2026-12-27
+Oomi Mobiili 5G 300M,muu,26.99,€/kk,,Puhelinliittymä,0.00,0,,,2026-12-27
+Oomi Aktiivinen,spot,0.60,c/kWh,Marginaali,4 kk ilmainen perusmaksu,4.96,4,,,2026-12-27
+Oomi Jousto 12 kk,hybridi,9.79,c/kWh,Kiinteähintainen energia,,5.90,0,0.05,,2026-12-27
+Oomi Vakaa,kiintea,13.90,c/kWh,Energia,,4.96,0,,,2026-12-27
+Oomi Kiinteä 12 kk,kiintea,10.59,c/kWh,Energia,,5.90,0,,,2026-12-27
+Oomi Kiinteä 24 kk,kiintea,9.99,c/kWh,Energia,2 kk ilmainen perusmaksu,5.90,2,,,2026-12-27
+Oomi Kertavaihto,lisapalvelu,1.70,c/kWh,,Lisäpalvelu,0.00,0,,,2026-12-27
+Oomi Uusiutuva,lisapalvelu,1.72,c/kWh,,Lisäpalvelu,0.00,0,,,2026-12-27
+Oomi Hiilineutraali,muu,4.96,€/kk,,Lisäpalvelu,0.00,0,,,2026-12-27
+Oomi Sesonki 12 kk,kausi,12.49,c/kWh,Energia (1.11-31.3),,5.90,0,,0.50,2026-12-27
