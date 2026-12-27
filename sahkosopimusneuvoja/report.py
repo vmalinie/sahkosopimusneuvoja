@@ -9,8 +9,9 @@ from __future__ import annotations
 
 import datetime as dt
 
-from . import analysis, consumption
-from .sources import oomi, spot
+from . import analysis, consumption, forward
+from .config import TZ_LOCAL
+from .sources import futures, oomi, spot
 
 
 def _first_day(month: tuple[int, int]) -> dt.date:
@@ -23,6 +24,42 @@ def _day_after(month: tuple[int, int]) -> dt.date:
 
 def _month_label(month: tuple[int, int]) -> str:
     return f"{month[0]:04d}-{month[1]:02d}"
+
+
+def _resolution_switch(readings: list[consumption.Reading]) -> str | None:
+    switch = consumption.resolution_switch(readings)
+    if switch is None:
+        return None
+    when = switch[0].astimezone(TZ_LOCAL)
+    return when.strftime("%Y-%m-%d")
+
+
+def _forward_dict(result: forward.ForwardResult | None) -> dict | None:
+    if result is None:
+        return None
+    return {
+        "as_of": result.as_of.isoformat(),
+        "start": _month_label(result.start),
+        "end": _month_label(result.end),
+        "months": len(result.months),
+        "unweighted": round(result.unweighted, 2),
+        "weighted": round(result.weighted, 2),
+        "with_timing": round(result.with_timing, 2),
+        "seasonality": round(result.seasonality, 2),
+        "timing": round(result.timing, 2),
+        "observations": {str(m): n for m, n in sorted(result.observations.items())},
+        "rows": [
+            {
+                "month": row.key,
+                "price": round(row.price, 2),
+                "kind": row.kind,
+                "kwh": round(row.kwh, 1),
+                "relative": round(row.relative, 3),
+                "price_with_timing": round(row.price_with_timing, 2),
+            }
+            for row in result.months
+        ],
+    }
 
 
 def run(
@@ -50,7 +87,16 @@ def run(
     candidates = offers if offers is not None else oomi.comparable(oomi.load_snapshot())
     costs = analysis.price_offers(candidates, months, months_in_period)
 
+    forward_result: forward.ForwardResult | None = None
     notes: list[str] = []
+    try:
+        curve, curve_warning = futures.ensure_curve()
+        forward_result = forward.implied_price(prof, months, curve)
+        if curve_warning:
+            notes.append(curve_warning)
+    except (futures.FuturesError, forward.ForwardError) as exc:
+        notes.append(f"futuurimarkkinan hintaa ei laskettu: {exc}")
+
     if warning:
         notes.append(warning)
     if len(months) < months_in_period:
@@ -78,6 +124,14 @@ def run(
                 for month in sorted(prof.shares)
             ],
             "hourly": [round(prof.hourly[hour], 3) for hour in range(24)],
+            "peak_month": prof.peak_month,
+            "peak_share": round(prof.peak_share, 4),
+            "low_month": prof.low_month,
+            "low_share": round(prof.low_share, 4),
+            "winter_share": round(prof.winter_share, 4),
+            "summer_share": round(prof.summer_share, 4),
+            "style": prof.style,
+            "resolution_switch": _resolution_switch(readings),
         },
         "kulutusvaikutus": {
             "c_kwh": round(analysis.average_kulutusvaikutus(months), 3),
@@ -95,6 +149,7 @@ def run(
             ],
         },
         "spot_reference_c_kwh": round(analysis.spot_reference(months), 3),
+        "forward": _forward_dict(forward_result),
         "offers": [
             {
                 "name": cost.offer.name,

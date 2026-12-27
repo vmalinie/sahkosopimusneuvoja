@@ -42,6 +42,19 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 - Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
 - Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
 
+**Vaihe 4 — futuurimarkkinan hinta kulutukselle (valmis).**
+- `sources/futures.py`: vuosisopimuksen hinta jaetaan kuukausille edellisen 12 kuukauden
+  kausimuodolla (vuosihinta on vuosikeskiarvo), skaalattuna niin että keskiarvo säilyy;
+  `ensure_curve()` lukee tämän päivän välimuistin, uusimman tallennetun käyrän tai hakee
+  verkosta
+- `forward.py`: kulutusvaikutuksen suhteellinen arvo kalenterikuukausittain (tammikuu =
+  mitattujen tammikuiden keskiarvo) ja kolmiosainen hajotelma 24 kk horisontille:
+  `A` markkinan keskihinta, `W` kausimuodolla painotettu, `W_t` ajoituksella painotettu
+  (`W − A` = kausimuoto, `W_t − W` = ajoitus kuukauden sisällä)
+- Käyttöliittymä: §1 kausiluonne (kulutetuin kuukausi, talvi/kesäosuudet, mittausvälin
+  vaihdos), tuntijakauman pylväskaavio, §3 futuurihajotelma, kuvaaja (forward-viiva ja
+  oman kulutuksen pylväät) ja avattava kuukausitaulukko
+
 **Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
 - `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen
   tuntijakauma), kulutusvaikutus kuukausittain (kulutuspainotettu hinta vs. kuukauden
@@ -73,12 +86,13 @@ sahkosopimusneuvoja/
     fixed_offers.py Energiaviraston määräaikaisten hintahistoria
   data/seed/        Energiaviraston historia, Oomin tilannekuva
   analysis.py       kulutusprofiili, kulutusvaikutus, sopimusten hinnat
+  forward.py        futuurimarkkinan hinta kulutukselle (A / W / W_t)
   report.py         analyysin kokoaminen JSON-tulokseksi
   web/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
-tests/              pytest-testit (57)
+tests/              pytest-testit (67)
 pyproject.toml
 ```
 

@@ -109,18 +109,124 @@ function taulukko(otsikot, rivit, luokka) {
   return table;
 }
 
+
+const SVGNS = "http://www.w3.org/2000/svg";
+
+function svg(tag, attrs) {
+  const el = document.createElementNS(SVGNS, tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => el.setAttribute(k, v));
+  return el;
+}
+
+// Pylväs- ja viivakuvaaja: palkit (esim. kWh) vasemmalla asteikolla, viiva (esim. c/kWh)
+// oikealla. `nimet` antaa x-akselin tekstin pisteelle; `harvennus` kertoo kuinka mones
+// nimi näytetään.
+function kuvaaja({ palkit, viiva, nimet, palkkiNimi, viivaNimi, harvennus = 1 }) {
+  const W = 760, H = 250, ML = 52, MR = 52, MT = 22, MB = 30;
+  const n = palkit.length;
+  const piirto = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "kuvaaja", role: "img" });
+  const maxP = Math.max(...palkit, 0) || 1;
+  const minV = Math.min(...viiva);
+  const maxV = Math.max(...viiva);
+  const span = maxV - minV || 1;
+  const step = (W - ML - MR) / n;
+  const x = (i) => ML + (i + 0.5) * step;
+  const yPalkki = (v) => H - MB - (v / maxP) * (H - MT - MB);
+  const yViiva = (v) =>
+    H - MB - ((v - minV) / span) * (H - MT - MB) * 0.8 - (H - MT - MB) * 0.1;
+
+  piirto.appendChild(svg("text", { x: 4, y: MT - 6 }));
+  piirto.lastChild.textContent = palkkiNimi;
+  const oikea = svg("text", { x: W - MR + 4, y: MT - 6 });
+  oikea.textContent = viivaNimi;
+  piirto.appendChild(oikea);
+
+  const akseli = svg("line", { x1: ML, y1: H - MB, x2: W - MR, y2: H - MB, class: "akseli" });
+  piirto.appendChild(akseli);
+
+  palkit.forEach((arvo, i) => {
+    const palkki = svg("rect", {
+      x: x(i) - step * 0.32,
+      y: yPalkki(arvo),
+      width: step * 0.64,
+      height: Math.max(0, H - MB - yPalkki(arvo)),
+      class: "palkki",
+    });
+    palkki.appendChild(svg("title"));
+    palkki.lastChild.textContent = nimet[i] + ": " + luku(arvo, 0) + " kWh";
+    piirto.appendChild(palkki);
+  });
+
+  const viivaPolku = viiva
+    .map((arvo, i) => (i === 0 ? "M" : "L") + x(i).toFixed(1) + " " + yViiva(arvo).toFixed(1))
+    .join(" ");
+  piirto.appendChild(svg("path", { d: viivaPolku, class: "viiva" }));
+
+  nimet.forEach((nimi, i) => {
+    if (i % harvennus !== 0) return;
+    const teksti = svg("text", { x: x(i), y: H - MB + 16, "text-anchor": "middle" });
+    teksti.textContent = nimi;
+    piirto.appendChild(teksti);
+  });
+  return piirto;
+}
+
+function kayraKuvaaja(f) {
+  const palkit = f.rows.map((r) => r.kwh);
+  const viiva = f.rows.map((r) => r.price);
+  const nimet = f.rows.map((r) => {
+    const [vuosi, kuukausi] = r.month.split("-");
+    return kuukausi + "/" + vuosi.slice(2);
+  });
+  return kuvaaja({
+    palkit, viiva, nimet,
+    palkkiNimi: "kWh/kk",
+    viivaNimi: "c/kWh",
+    harvennus: 3,
+  });
+}
+
+function tuntiKuvaaja(hourly) {
+  const piirto = svg("svg", { viewBox: "0 0 760 210", class: "kuvaaja", role: "img" });
+  const W = 760, H = 210, ML = 40, MR = 12, MT = 16, MB = 28;
+  const maxP = Math.max(...hourly) || 1;
+  const step = (W - ML - MR) / 24;
+  const y = (v) => H - MB - (v / maxP) * (H - MT - MB);
+  const otsikko = svg("text", { x: 4, y: MT - 4 });
+  otsikko.textContent = "kWh/h";
+  piirto.appendChild(otsikko);
+  piirto.appendChild(svg("line", { x1: ML, y1: H - MB, x2: W - MR, y2: H - MB, class: "akseli" }));
+  hourly.forEach((arvo, h) => {
+    const x = ML + (h + 0.5) * step;
+    const palkki = svg("rect", {
+      x: x - step * 0.34, y: y(arvo), width: step * 0.68,
+      height: Math.max(0, H - MB - y(arvo)), class: "palkki",
+    });
+    palkki.appendChild(svg("title"));
+    palkki.lastChild.textContent = "klo " + h + ": " + luku(arvo, 2) + " kWh";
+    piirto.appendChild(palkki);
+    if (h % 3 === 0) {
+      const teksti = svg("text", { x: x, y: H - MB + 16, "text-anchor": "middle" });
+      teksti.textContent = String(h);
+      piirto.appendChild(teksti);
+    }
+  });
+  return piirto;
+}
+
 function piirra(tulos) {
   const box = $("tulos");
   box.innerHTML = "";
   const period = tulos.period;
+  const prof = tulos.profile;
+  const kv = tulos.kulutusvaikutus;
 
-  // Yhteenveto
+  // --- yhteenveto ----------------------------------------------------------
   const yhteenveto = osio("Yhteenveto");
   yhteenveto.appendChild(solmu("p",
     "Ajanjakso " + period.start + " – " + period.end + " (" + period.months + " kuukautta), " +
     "kulutus yhteensä " + luku(period.kwh, 0) + " kWh. Keskimääräinen vuosi tästä jaksosta " +
-    luku(tulos.profile.annual_kwh, 0) + " kWh."));
-  const kv = tulos.kulutusvaikutus;
+    luku(prof.annual_kwh, 0) + " kWh."));
   yhteenveto.appendChild(solmu("p",
     "Kulutusvaikutus jaksolla " + etumerkki(kv.c_kwh) + " c/kWh (" +
     etumerkki(kv.percent, 1) + " %): kulutuksesi painottuu " +
@@ -130,23 +236,33 @@ function piirra(tulos) {
   tulos.notes.forEach((note) => yhteenveto.appendChild(solmu("p", note, "huom")));
   box.appendChild(yhteenveto);
 
-  // 1. Kulutusprofiili
+  // --- 1. kulutusprofiili --------------------------------------------------
   const profiili = osio("1. Kulutusprofiili");
-  const rivit = tulos.profile.shares.map((rivi) => [
+  const rivit = prof.shares.map((rivi) => [
     KUUKAUDET[rivi.month - 1],
     prosentti(rivi.share),
     luku(rivi.kwh, 0) + " kWh",
   ]);
   profiili.appendChild(taulukko(["Kuukausi", "Osuus vuodesta", "Keskikulutus"], rivit, "numerot"));
   profiili.appendChild(solmu("p",
-    "Osuus kertoo, kuinka suuri osa keskimääräisestä vuodesta osuu kuukaudelle. " +
-    "Keskikulutus on saman kuukauden keskiarvo jakson kaikilta vuosilta. " +
-    "Keskimääräinen tuntijakauma: korkein tunti " +
-    luku(Math.max(...tulos.profile.hourly), 2) + " kWh, matalin " +
-    luku(Math.min(...tulos.profile.hourly), 2) + " kWh.", "huom"));
+    "Osuus kertoo, kuinka suuri osa keskimääräisestä vuodesta osuu kuukaudelle; " +
+    "keskikulutus on saman kuukauden keskiarvo jakson kaikilta vuosilta. " +
+    "Kausiluonne on " + prof.style + ": kulutetuin kuukausi on " +
+    KUUKAUDET[prof.peak_month - 1] + " (" + prosentti(prof.peak_share) +
+    ", tasainen vuosi olisi 8,3 %). Marras–maaliskuu " + prosentti(prof.winter_share) +
+    ", touko–syyskuu " + prosentti(prof.summer_share) + ".", "huom"));
+  if (prof.resolution_switch) {
+    profiili.appendChild(solmu("p",
+      "Mittausväli vaihtui " + prof.resolution_switch +
+      "; kulutusvaikutus lasketaan kullekin lukemalle sen omalla hinnalla.", "huom"));
+  }
+  profiili.appendChild(solmu("p",
+    "Keskimääräinen kulutus vuorokauden tunneittain (kWh tunnissa, keskiarvo jakson " +
+    "kaikilta päiviltä):", "selite"));
+  profiili.appendChild(tuntiKuvaaja(prof.hourly));
   box.appendChild(profiili);
 
-  // 2. Kulutusvaikutus kuukausittain
+  // --- 2. kulutusvaikutus kuukausittain ------------------------------------
   const vaikutus = osio("2. Kulutusvaikutus kuukausittain");
   const yksityiskohdat = document.createElement("details");
   yksityiskohdat.appendChild(solmu("summary",
@@ -162,10 +278,25 @@ function piirra(tulos) {
     ["Kuukausi", "Kulutus", "Oma keskihinta", "Kuukauden keskiarvo", "Kulutusvaikutus"],
     kvRivit, "numerot"));
   vaikutus.appendChild(yksityiskohdat);
+  vaikutus.appendChild(solmu("p",
+    "Kuukauden keskiarvo on kuukauden kaikkien tuntihintojen yksinkertainen keskiarvo; " +
+    "oma keskihinta on se, mitä mitattu kulutuksesi todella maksoi niillä hinnoilla. " +
+    "Ero on kulutusvaikutus.", "huom"));
   box.appendChild(vaikutus);
 
-  // 3. Sopimukset
-  const sopimukset = osio("3. Sopimusten hinnat kulutuksellesi");
+  // --- 3. futuurimarkkinan hinta -------------------------------------------
+  const forward = tulos.forward;
+  if (forward) {
+    box.appendChild(forwardOsio(forward));
+  } else {
+    const eiFutuuria = osio("3. Mitä futuurimarkkina tarkoittaa kulutuksellesi");
+    eiFutuuria.appendChild(solmu("p",
+      "Futuurikäyrää ei tällä kertaa saatu, joten tätä kohtaa ei laskettu.", "huom"));
+    box.appendChild(eiFutuuria);
+  }
+
+  // --- 4. sopimukset -------------------------------------------------------
+  const sopimukset = osio("4. Sopimusten hinnat kulutuksellesi (toteutunut jakso)");
   const sopimusRivit = tulos.offers.map((o, i) => {
     const nimi = solmu("span", o.name + (o.campaign ? " (" + o.campaign + ")" : ""));
     if (i === 0) nimi.className = "halvin";
@@ -180,12 +311,117 @@ function piirra(tulos) {
   sopimukset.appendChild(taulukko(
     ["Sopimus", "Tyyppi", "Energia", "Perusmaksut", "Yhteensä"], sopimusRivit, "numerot"));
   sopimukset.appendChild(solmu("p",
-    "Energia on sopimuksen keskihinta sinun kulutuspainollasi; yhteensä sisältää myös perusmaksut " +
-    "kampanja huomioiden. " +
+    "Energia on sopimuksen keskihinta sinun kulutuspainollasi; yhteensä sisältää myös " +
+    "perusmaksut kampanja huomioiden. " +
     (tulos.offers_fetched ? "Oomin hinnat haettu " + tulos.offers_fetched + ". " : "") +
-    "Pörssisopimuksen hinta lasketaan toteutuneilla spot-hinnoilla, joten se ei ennusta tulevaa.",
-    "huom"));
+    "Tämä vertailu laskee sopimukset toteutuneilla spot-hinnoilla, joten se ei ennusta " +
+    "tulevaa; futuurimarkkinan hinta on kohdassa 3.", "huom"));
   box.appendChild(sopimukset);
+}
+
+function forwardOsio(f) {
+  const osio3 = osio("3. Mitä futuurimarkkina tarkoittaa kulutuksellesi");
+  osio3.appendChild(solmu("p",
+    "Futuurikäyrä on markkinan hinta tälle hetkelle: selvityspäivä " + f.as_of +
+    ". Käyrä kattaa " + f.months + " kuukautta (" + f.start + " – " + f.end +
+    "). Näin luku lasketaan:"));
+
+  const askeleet = document.createElement("ol");
+  askeleet.className = "askeleet";
+  [
+    "Jokaiselle horisontin kuukaudelle otetaan sen kuukauden forward-hinta. " +
+      "Euronext noteeraa lähimmät kuukaudet erikseen, sitten vuosineljännekset ja " +
+      "vuodet; vuosineljänneksen hinta on sama kaikilla sen kolmella kuukaudella ja " +
+      "vuosisopimuksen vuosikeskiarvo on jaettu kuukausille edellisen 12 kuukauden " +
+      "kausimuodolla.",
+    "Hinta kerrotaan sinun keskikulutuksellasi kyseisessä kalenterikuukaudessa " +
+      "(kWh/kk) — ja lisäksi kyseisen kalenterikuukauden suhteellisella " +
+      "kulutusvaikutuksella (1 + kv), joka on laskettu kohdasta 2: esimerkiksi tammikuu " +
+      "kertoo, kuinka paljon tammikuun hinta laskee tai nousee, kun kulutus painottuu " +
+      "tammikuun halpoihin tai kalliisiin tunteihin.",
+    "Summa jaetaan horisontin kulutuksella. Tulos on keskihinta, jonka markkina pyytää " +
+      "juuri sinun kulutuksestasi ennen myyjän marginaalia.",
+  ].forEach((teksti) => askeleet.appendChild(solmu("li", teksti)));
+  osio3.appendChild(askeleet);
+
+  const kaava = solmu("div",
+    "W_t = Σ (p_k × q_k × (1 + r_k)) / Σ q_k\n" +
+    "  p_k = kuukauden k forward-hinta (c/kWh, ALV mukana)\n" +
+    "  q_k = sinun keskikulutuksesi kalenterikuukaudessa (kWh/kk)\n" +
+    "  r_k = kalenterikuukauden suhteellinen kulutusvaikutus (kv ÷ keskihinta)",
+    "kaava");
+  osio3.appendChild(kaava);
+
+  const rivit = [
+    ["Markkinan keskihinta — ei painoja, ei ajoitusta", luku(f.unweighted, 2) + " c/kWh"],
+    ["Sinun kuukautesi (kausimuoto)", etumerkki(f.seasonality) + " c/kWh"],
+    ["Ajoitus kuukauden sisällä (suhteellinen kv)", etumerkki(f.timing) + " c/kWh"],
+  ];
+  const taulu = taulukko(["", "c/kWh"], rivit, "numerot");
+  const viimeinen = document.createElement("tr");
+  viimeinen.appendChild(solmu("td", "Keskihinta kulutuksellesi"));
+  const arvo = document.createElement("td");
+  arvo.appendChild(solmu("strong", luku(f.with_timing, 2) + " c/kWh"));
+  viimeinen.appendChild(arvo);
+  taulu.querySelector("tbody").appendChild(viimeinen);
+  osio3.appendChild(taulu);
+
+  osio3.appendChild(solmu("p",
+    (f.seasonality > 0.15
+      ? "Kulutat painotetusti kalliisiin kuukausiin: kausimuotosi nostaa keskihintaa " +
+        etumerkki(f.seasonality) + " c/kWh markkinan tasaisesta keskiarvosta."
+      : f.seasonality < -0.15
+        ? "Kulutat painotetusti halpoihin kuukausiin: kausimuotosi laskee keskihintaa " +
+          etumerkki(f.seasonality) + " c/kWh markkinan tasaisesta keskiarvosta."
+        : "Kulutuksesi on jakautunut vuodelle melko tasaisesti, joten kausimuoto ei " +
+          "juuri muuta markkinan keskihintaa.") +
+    (f.timing < -0.05
+      ? " Ajoituksesi kuukauden sisällä laskee hintaa edelleen " + luku(-f.timing, 2) +
+        " c/kWh, koska kulutat kuukauden keskimääräistä halvempina tunteina."
+      : f.timing > 0.05
+        ? " Ajoituksesi kuukauden sisällä nostaa hintaa " + luku(f.timing, 2) +
+          " c/kWh, koska kulutat kuukauden keskimääräistä kalliimpina tunteina."
+        : " Ajoituksesi kuukauden sisällä on lähellä keskimääräistä.")));
+  osio3.appendChild(solmu("p",
+    "Pörssisopimuksessa tähän lisätään myyjän marginaali (c/kWh) ja perusmaksu; " +
+    "kiinteähintaisessa sopimuksessa kulutusvaikutus ei ole mukana lainkaan, koska hinta " +
+    "on kiinteä.", "huom"));
+  osio3.appendChild(solmu("p",
+    "Viiva on forward-hinta, harmaat pylväät sinun keskikulutuksesi kalenterikuukausittain:",
+    "selite"));
+  osio3.appendChild(kayraKuvaaja(f));
+
+  const tiedot = document.createElement("details");
+  tiedot.appendChild(solmu("summary", "Näytä kuukausikohtaiset luvut (" + f.months + " kuukautta)"));
+  const rivit2 = f.rows.map((r) => [
+    r.month,
+    luku(r.price, 2) + " c/kWh",
+    r.kind === "month" ? "kuukausi" : r.kind === "quarter" ? "vuosineljännes" : "vuosi",
+    luku(r.kwh, 0) + " kWh",
+    etumerkki(r.relative * 100, 1) + " %",
+    luku(r.price_with_timing, 2) + " c/kWh",
+  ]);
+  tiedot.appendChild(taulukko(
+    ["Kuukausi", "Forward", "Sopimustyyppi", "Kulutuksesi", "Suht. kv",
+     "Hinta ajoituksella"], rivit2, "numerot"));
+  osio3.appendChild(tiedot);
+
+  const huomiot = [];
+  const kinds = {};
+  f.rows.forEach((r) => { kinds[r.kind] = (kinds[r.kind] || 0) + 1; });
+  if (kinds.year) {
+    huomiot.push("Vuosisopimusten hinnat on jaettu kuukausille edellisen vuoden kausimuodolla, " +
+      "koska vuosihinta on vuosikeskiarvo.");
+  }
+  if (kinds.quarter) {
+    huomiot.push("Vuosineljännessopimuksen hinta on sama neljänneksen kaikilla kuukausilla.");
+  }
+  const havainnot = Object.values(f.observations);
+  huomiot.push("Suhteellinen kulutusvaikutus on laskettu " +
+    Math.min(...havainnot) + "–" + Math.max(...havainnot) +
+    " mitatusta kuukaudesta kutakin kalenterikuukautta kohti.");
+  huomiot.forEach((teksti) => osio3.appendChild(solmu("p", teksti, "huom")));
+  return osio3;
 }
 
 // --- tapahtumat -------------------------------------------------------------

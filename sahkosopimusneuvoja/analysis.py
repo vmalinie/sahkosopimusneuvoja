@@ -46,6 +46,13 @@ class Profile:
     annual_kwh: float                 # kuukausikeskiarvojen summa
     total_kwh: float                  # jakson todellinen kokonaiskulutus
     hourly: dict[int, float]          # keskimääräinen kWh vuorokauden tunnissa (0..23)
+    peak_month: int                   # kulutetuin kuukausi
+    peak_share: float
+    low_month: int
+    low_share: float
+    winter_share: float               # marras-maaliskuu
+    summer_share: float               # touko-syyskuu
+    style: str                        # sanallinen kausiluonne
 
 
 def profile(
@@ -81,6 +88,20 @@ def profile(
         hour: hourly_sums.get(hour, 0.0) / len(days) for hour in range(24)
     }
 
+    peak = max(shares, key=shares.get)
+    low = min(shares, key=shares.get)
+    amplitude = 12.0 * shares[peak]              # 1,0 = tasainen vuosi
+    if amplitude < 1.3:
+        style = "hyvin tasainen vuoden ympäri"
+    elif amplitude < 1.8:
+        style = "melko kausiluontoinen"
+    elif amplitude < 3.0:
+        style = "voimakkaasti kausiluontoinen"
+    else:
+        style = "erittäin kasautunut"
+    winter = sum(shares[m] for m in (11, 12, 1, 2, 3) if m in shares)
+    summer = sum(shares[m] for m in (5, 6, 7, 8, 9) if m in shares)
+
     return Profile(
         start=(months[0].year, months[0].month),
         end=(months[-1].year, months[-1].month),
@@ -90,6 +111,13 @@ def profile(
         annual_kwh=annual_kwh,
         total_kwh=sum(usage.kwh for usage in months),
         hourly=hourly,
+        peak_month=peak,
+        peak_share=shares[peak],
+        low_month=low,
+        low_share=shares[low],
+        winter_share=winter,
+        summer_share=summer,
+        style=style,
     )
 
 

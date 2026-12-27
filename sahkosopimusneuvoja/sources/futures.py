@@ -157,6 +157,32 @@ def fetch_series(product: str, expiry: dt.date, sessions: int = 2) -> dict[dt.da
     return series
 
 
+def spread_year_blocks(raw: dict[str, tuple[float, str]]) -> dict[str, tuple[float, str]]:
+    """Jaa vuosisopimuksen hinta kuukausille edellisen 12 kuukauden kausimuodolla.
+
+    Vuosisopimus on vuosikeskiarvo: sellaisenaan se hävittäisi juuri sen kauden, joka
+    ratkaisee talvipainotteisen laskun. Muoto otetaan saman käyrän edelliseltä
+    vuodelta ja skaalataan niin, että kuukausien keskiarvo on kaupiteltu vuosihinta.
+    """
+    out = dict(raw)
+    years = sorted({int(key[:4]) for key, (_price, kind) in raw.items() if kind == KIND_YEAR})
+    for year in years:
+        keys = [f"{year}-{month:02d}" for month in range(1, 13)]
+        previous = [f"{year - 1}-{month:02d}" for month in range(1, 13)]
+        if not all(key in raw and raw[key][1] == KIND_YEAR for key in keys):
+            continue
+        if not all(key in raw and raw[key][1] != KIND_YEAR for key in previous):
+            continue
+        shape = [raw[key][0] for key in previous]
+        total = sum(shape)
+        if total <= 0:
+            continue
+        year_price = raw[keys[0]][0]
+        for key, value in zip(keys, shape):
+            out[key] = (year_price * value / total * 12, KIND_YEAR)
+    return out
+
+
 def _cache_path(day: dt.date) -> Path:
     return cache_dir() / f"forward_curve_{day.isoformat()}.json"
 
@@ -214,5 +240,28 @@ def fetch_curve(today: dt.date | None = None, use_cache: bool = True) -> Forward
             pass
 
     assert as_of is not None
-    prices = {m: (eur_mwh_to_c_kwh(v, as_of), kind) for m, (v, kind) in raw.items()}
+    spread = spread_year_blocks(raw)
+    prices = {m: (eur_mwh_to_c_kwh(v, as_of), kind) for m, (v, kind) in spread.items()}
     return ForwardCurve(as_of=as_of, prices=prices)
+
+
+def latest_cache() -> Path | None:
+    """Uusin välimuistiin tallennettu käyrä."""
+    files = sorted(cache_dir().glob("forward_curve_*.json"))
+    return files[-1] if files else None
+
+
+def ensure_curve(today: dt.date | None = None) -> tuple[ForwardCurve, str | None]:
+    """Palauta käyrä: tämän päivän välimuistista, uusimmasta tallennetusta tai verkosta.
+
+    Palauttaa (käyrä, huomautus). Huomautus kertoo, jos käyrä on vanhemmalta päivältä.
+    """
+    today = today or dt.date.today()
+    path = _cache_path(today)
+    if path.exists():
+        return fetch_curve(today), None
+    latest = latest_cache()
+    if latest is not None:
+        day = dt.date.fromisoformat(latest.stem.rsplit("_", 1)[-1])
+        return fetch_curve(day), f"futuurikäyrä on välimuistista päivältä {day.isoformat()}"
+    return fetch_curve(today), None

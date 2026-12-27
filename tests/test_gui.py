@@ -6,15 +6,16 @@ from http.server import ThreadingHTTPServer
 import pytest
 
 from sahkosopimusneuvoja import gui
-from sahkosopimusneuvoja.sources import spot
+from sahkosopimusneuvoja.sources import futures, spot
 
 
 @pytest.fixture
-def palvelin(tasahinnat, monkeypatch):
+def palvelin(tasahinnat, keinokayra, monkeypatch):
     """Käynnistä paikallinen palvelin satunnaiseen porttiin; ei verkkoa."""
     monkeypatch.setattr(spot, "ensure", lambda *a, **k: (tasahinnat, None))
+    monkeypatch.setattr(futures, "ensure_curve", lambda today=None: (keinokayra, None))
     srv = ThreadingHTTPServer(("127.0.0.1", 0), gui.Kasittelija)
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
     yield srv.server_address[1]
     srv.shutdown()
     srv.server_close()

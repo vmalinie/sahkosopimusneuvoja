@@ -41,3 +41,22 @@ def tasahinnat():
             hinnat[(paiva.isoformat(), tunti, 0)] = 10.0
         paiva += dt.timedelta(days=1)
     return hinnat
+
+
+@pytest.fixture
+def keinokayra():
+    """24 kuukautta 2025-03 alkaen: talvikuukaudet 12 c/kWh, muut 5 c/kWh."""
+    import datetime as dt
+
+    from sahkosopimusneuvoja.config import from_month_index, month_index
+    from sahkosopimusneuvoja.sources.futures import ForwardCurve
+
+    prices = {}
+    alku = month_index(2025, 3)
+    for offset in range(24):
+        vuosi, kuukausi = from_month_index(alku + offset)
+        prices[f"{vuosi}-{kuukausi:02d}"] = (
+            12.0 if kuukausi in (1, 2, 3, 11, 12) else 5.0,
+            "month",
+        )
+    return ForwardCurve(as_of=dt.date(2025, 3, 1), prices=prices)

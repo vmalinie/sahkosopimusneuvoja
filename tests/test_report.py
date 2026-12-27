@@ -3,13 +3,13 @@ import datetime as dt
 import pytest
 
 from sahkosopimusneuvoja import report
-from sahkosopimusneuvoja.sources import oomi, spot
+from sahkosopimusneuvoja.sources import futures, oomi, spot
 from sahkosopimusneuvoja.sources.oomi import Offer
 
 
 @pytest.fixture
-def kiinteat_hinnat(monkeypatch, tasahinnat):
-    """Ei verkkoa: spot.ensure palauttaa annetut hinnat ja varoituksen."""
+def kiinteat_hinnat(monkeypatch, tasahinnat, keinokayra):
+    """Ei verkkoa: spot.ensure ja futures.ensure_curve palauttavat sovitut tiedot."""
     kutsut = []
 
     def fake_ensure(start, end, path=None):
@@ -17,6 +17,7 @@ def kiinteat_hinnat(monkeypatch, tasahinnat):
         return tasahinnat, None
 
     monkeypatch.setattr(spot, "ensure", fake_ensure)
+    monkeypatch.setattr(futures, "ensure_curve", lambda today=None: (keinokayra, None))
     return kutsut
 
 
@@ -68,7 +69,7 @@ def test_run_rejects_empty_file(kiinteat_hinnat):
         report.run("", "2025-01", "2025-02", offers=[])
 
 
-def test_warning_and_skipped_months_are_reported(kahden_kuukauden_csv, monkeypatch):
+def test_warning_and_skipped_months_are_reported(kahden_kuukauden_csv, keinokayra, monkeypatch):
     # hinnat vain tammikuulle -> helmikuu jätetään hintavertailusta
     hinnat = {}
     paiva = dt.date(2025, 1, 1)
@@ -77,6 +78,7 @@ def test_warning_and_skipped_months_are_reported(kahden_kuukauden_csv, monkeypat
             hinnat[(paiva.isoformat(), tunti, 0)] = 10.0
         paiva += dt.timedelta(days=1)
     monkeypatch.setattr(spot, "ensure", lambda *a, **k: (hinnat, "spot-hinnat välimuistista"))
+    monkeypatch.setattr(futures, "ensure_curve", lambda today=None: (keinokayra, None))
     tulos = report.run(kahden_kuukauden_csv, "2025-01", "2025-02", offers=[])
     assert any("välimuistista" in note for note in tulos["notes"])
     assert any("1 kuukaudelta" in note for note in tulos["notes"])
@@ -88,3 +90,48 @@ def test_offers_use_shipped_oomi_snapshot_by_default(kahden_kuukauden_csv, kiint
     assert tulos["offers"], "oletustarjouksia ei löytynyt"
     assert all(o["kind"] != oomi.KIND_ADDON for o in tulos["offers"])
     assert tulos["offers_fetched"] == "2026-12-27"
+
+
+def test_forward_price_decomposition(kahden_kuukauden_csv, kiinteat_hinnat):
+    tulos = report.run(kahden_kuukauden_csv, "2025-01", "2025-02", offers=[])
+    forward = tulos["forward"]
+    assert forward["as_of"] == "2025-03-01"
+    assert (forward["start"], forward["end"], forward["months"]) == ("2025-03", "2027-02", 24)
+    assert len(forward["rows"]) == 24
+
+    rows = forward["rows"]
+    prices = [r["price"] for r in rows]
+    assert forward["unweighted"] == pytest.approx(sum(prices) / 24, abs=0.01)
+
+    # kulutus on vain tammi-helmikuussa -> painotettu hinta korkeampi kuin markkinan keskiarvo
+    assert forward["seasonality"] > 0
+    assert forward["weighted"] == pytest.approx(12.0)
+    assert forward["with_timing"] == pytest.approx(
+        forward["weighted"] + forward["timing"], abs=0.011
+    )
+    assert forward["timing"] == pytest.approx(
+        sum(r["price"] * r["kwh"] * r["relative"] for r in rows if r["kwh"]) /
+        sum(r["kwh"] for r in rows), abs=0.011
+    )
+
+
+def test_forward_missing_is_noted_not_fatal(kahden_kuukauden_csv, kiinteat_hinnat, monkeypatch):
+    from sahkosopimusneuvoja.sources.futures import FuturesError
+
+    def broken(today=None):
+        raise FuturesError("Euronext ei vastannut")
+
+    monkeypatch.setattr(futures, "ensure_curve", broken)
+    tulos = report.run(kahden_kuukauden_csv, "2025-01", "2025-02", offers=[])
+    assert tulos["forward"] is None
+    assert any("Euronext" in note for note in tulos["notes"])
+
+
+def test_profile_descriptors(kahden_kuukauden_csv, kiinteat_hinnat):
+    profiili = report.run(kahden_kuukauden_csv, "2025-01", "2025-02", offers=[])["profile"]
+    assert profiili["peak_month"] == 1
+    assert profiili["peak_share"] == pytest.approx(744.0 / 1416.0, abs=1e-4)
+    assert profiili["low_month"] == 2
+    assert profiili["winter_share"] == pytest.approx(1.0, abs=1e-4)   # tammi + helmi
+    assert profiili["summer_share"] == 0.0
+    assert profiili["resolution_switch"] is None

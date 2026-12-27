@@ -89,3 +89,23 @@ def test_fetch_curve_uses_the_day_cache(monkeypatch):
     assert len(calls) == count              # toinen kutsu tulee välimuistista
     assert second.prices == first.prices
     assert first.as_of == second.as_of
+
+
+def test_year_block_is_spread_with_previous_year_shape():
+    raw = {f"2027-{m:02d}": (float(10 * m), "quarter") for m in range(1, 13)}
+    raw["2027-01"] = (100.0, "quarter")            # kallis tammikuu, halpa kesä
+    raw["2027-07"] = (20.0, "quarter")
+    raw.update({f"2028-{m:02d}": (60.0, "year") for m in range(1, 13)})
+    spread = futures.spread_year_blocks(raw)
+
+    vuosi = [spread[f"2028-{m:02d}"][0] for m in range(1, 13)]
+    assert sum(vuosi) / 12 == pytest.approx(60.0)                  # vuosikeskiarvo säilyy
+    assert vuosi[0] > vuosi[6]                                     # tammikuu kalliimpi
+    assert vuosi[0] / vuosi[6] == pytest.approx(100.0 / 20.0)      # sama kausimuoto
+    assert [spread[f"2028-{m:02d}"][1] for m in range(1, 13)] == ["year"] * 12
+
+
+def test_year_block_stays_flat_without_previous_year():
+    raw = {f"2028-{m:02d}": (60.0, "year") for m in range(1, 13)}
+    spread = futures.spread_year_blocks(raw)
+    assert all(spread[key][0] == 60.0 for key in raw)
