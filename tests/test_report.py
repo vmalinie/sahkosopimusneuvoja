@@ -134,4 +134,44 @@ def test_profile_descriptors(kahden_kuukauden_csv, kiinteat_hinnat):
     assert profiili["low_month"] == 2
     assert profiili["winter_share"] == pytest.approx(1.0, abs=1e-4)   # tammi + helmi
     assert profiili["summer_share"] == 0.0
-    assert profiili["resolution_switch"] is None
+    assert profiili["resolution"]["switch"] is None
+    assert profiili["resolution"]["quarter_months"] == 0
+    assert profiili["resolution"]["hour_months"] == 2
+
+
+def test_forward_offers_and_past_decisions_are_reported(
+    kahden_kuukauden_csv, kiinteat_hinnat, monkeypatch
+):
+    from sahkosopimusneuvoja.sources import fixed_offers
+
+    monkeypatch.setattr(
+        fixed_offers, "load_history",
+        lambda: {"2025-01": {("2v määräaikainen", "K1"): 9.0}},
+    )
+    offers = [
+        Offer("Pörssi", "spot", 0.50, "c/kWh", base_fee=4.0, fetched=None),
+        Offer("Kiinteä", "kiintea", 9.00, "c/kWh", base_fee=5.0),
+    ]
+    tulos = report.run(kahden_kuukauden_csv, "2025-01", "2025-02", offers=offers)
+
+    fo = tulos["forward_offers"]
+    assert fo["sigma"] == pytest.approx(0.45)
+    assert fo["spot_margin"] == pytest.approx(0.50)
+    assert fo["breakeven"]["price"] > 0
+    assert fo["winner"] in {o["name"] for o in fo["offers"]}
+    porssi = next(o for o in fo["offers"] if o["kind"] == "spot")
+    assert porssi["vs_spot_eur"] is None and porssi["risk"] is None
+    kiintea = next(o for o in fo["offers"] if o["kind"] == "kiintea")
+    assert kiintea["vs_spot_eur"] is not None
+    assert 0.0 < kiintea["risk"]["p_better"] < 1.0
+    assert kiintea["risk"]["worst5"] <= kiintea["risk"]["bad"] <= kiintea["risk"]["median"]
+
+    h = tulos["history"]
+    assert h["class"] == "K1"
+    assert h["spot_end"] == "2025-02"
+    assert [r["start"] for r in h["monthly"]] == ["2025-01"]
+    assert h["monthly"][0]["months"] == 2
+    assert sum(h["wins_monthly"].values()) == 1
+    assert tulos["own_average_c_kwh"] == pytest.approx(
+        tulos["spot_reference_c_kwh"] + tulos["kulutusvaikutus"]["c_kwh"]
+    )

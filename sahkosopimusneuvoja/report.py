@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import datetime as dt
 
-from . import analysis, consumption, forward
+from . import analysis, consumption, forward, forward_offers, history
 from .config import TZ_LOCAL
-from .sources import futures, oomi, spot
+from .sources import fixed_offers, futures, oomi, spot
 
 
 def _first_day(month: tuple[int, int]) -> dt.date:
@@ -26,12 +26,112 @@ def _month_label(month: tuple[int, int]) -> str:
     return f"{month[0]:04d}-{month[1]:02d}"
 
 
-def _resolution_switch(readings: list[consumption.Reading]) -> str | None:
+def _resolution(
+    readings: list[consumption.Reading], start: tuple[int, int], end: tuple[int, int]
+) -> dict:
+    """Mittausvälin vaihdos ja kuinka monelle kuukaudelle kumpi hinta joudutaan ottamaan."""
     switch = consumption.resolution_switch(readings)
-    if switch is None:
-        return None
-    when = switch[0].astimezone(TZ_LOCAL)
-    return when.strftime("%Y-%m-%d")
+    per_month = analysis.resolution_months(readings, start, end)
+    quarter = sum(1 for seconds in per_month.values() if seconds <= 900)
+    return {
+        "switch": switch[0].astimezone(TZ_LOCAL).strftime("%Y-%m-%d") if switch else None,
+        "before_minutes": round(switch[1] / 60) if switch else None,
+        "after_minutes": round(switch[2] / 60) if switch else None,
+        "quarter_months": quarter,
+        "hour_months": len(per_month) - quarter,
+    }
+
+
+def _forward_offers_dict(
+    costs: list[forward_offers.HorizonCost], sigma: float, margin: float
+) -> dict:
+    if not costs:
+        return {"offers": [], "sigma": sigma, "spot_margin": margin, "breakeven": None}
+    winner = forward_offers.recommend(costs)
+    cheapest = next(
+        (cost for cost in costs if cost.breakeven_spot is not None), None
+    )
+    return {
+        "sigma": sigma,
+        "spot_margin": margin,
+        "breakeven": (
+            {
+                "offer": cheapest.offer.name,
+                "kind": cheapest.offer.kind,
+                "price": round(cheapest.breakeven_spot, 2),
+            }
+            if cheapest
+            else None
+        ),
+        "winner": winner["winner"],
+        "stay_on_spot": not winner["winning"],
+        "offers": [
+            {
+                "name": cost.offer.name,
+                "kind": cost.offer.kind,
+                "price": cost.offer.price,
+                "campaign": cost.offer.campaign,
+                "base_fee": cost.offer.base_fee,
+                "free_months": cost.offer.free_months,
+                "months": cost.months,
+                "effective_c_kwh": round(cost.effective_c_kwh, 2),
+                "base_fees_eur": round(cost.base_fees_eur, 2),
+                "total_eur": round(cost.total_eur, 2),
+                "vs_spot_eur": (
+                    round(cost.vs_spot_eur, 2) if cost.vs_spot_eur is not None else None
+                ),
+                "breakeven_spot": (
+                    round(cost.breakeven_spot, 2) if cost.breakeven_spot is not None else None
+                ),
+                "risk": (
+                    {key: round(value, 4) for key, value in cost.risk.items()}
+                    if cost.risk
+                    else None
+                ),
+            }
+            for cost in costs
+        ],
+    }
+
+
+def _history_dict(result: dict, spot_end: str | None) -> dict:
+    rows = result["quarterly"] + result["monthly"]
+
+    def row_dict(row: history.VintageRow) -> dict:
+        return {
+            "start": row.start,
+            "fixed_price": round(row.fixed_price, 2),
+            "months": row.months,
+            "spot_eur": round(row.spot_eur, 0),
+            "hybrid_eur": round(row.hybrid_eur, 0),
+            "fixed_eur": round(row.fixed_eur, 0),
+            "winner": row.winner,
+            "hybrid_gain": round(row.hybrid_gain, 0),
+        }
+
+    def wins(rows: list[history.VintageRow]) -> dict:
+        counts = {"spot": 0, "hybrid": 0, "fixed": 0}
+        for row in rows:
+            counts[row.winner] += 1
+        return counts
+
+    best = max(rows, key=lambda row: row.hybrid_gain) if rows else None
+    worst = min(rows, key=lambda row: row.hybrid_gain) if rows else None
+    return {
+        "class": result["class"],
+        "spot_end": spot_end,
+        "hybrid_discount": history.HYBRID_DISCOUNT,
+        "quarterly": [row_dict(row) for row in result["quarterly"]],
+        "monthly": [row_dict(row) for row in result["monthly"]],
+        "wins_quarterly": wins(result["quarterly"]),
+        "wins_monthly": wins(result["monthly"]),
+        "best": (
+            {"start": best.start, "gain": round(abs(best.hybrid_gain), 0)} if best else None
+        ),
+        "worst": (
+            {"start": worst.start, "gain": round(abs(worst.hybrid_gain), 0)} if worst else None
+        ),
+    }
 
 
 def _forward_dict(result: forward.ForwardResult | None) -> dict | None:
@@ -97,6 +197,24 @@ def run(
     except (futures.FuturesError, forward.ForwardError) as exc:
         notes.append(f"futuurimarkkinan hintaa ei laskettu: {exc}")
 
+    off_forward: list[forward_offers.HorizonCost] = []
+    if forward_result is not None:
+        off_forward = forward_offers.price_offers(candidates, forward_result)
+    spot_margin = next(
+        (offer.price for offer in candidates if offer.kind == oomi.KIND_SPOT), 0.0
+    )
+
+    timing = analysis.timing_ratio(readings, prof.shares)
+    try:
+        fixed_history = fixed_offers.load_history()
+        past = history.vintages(
+            months, fixed_history, prof.annual_kwh, spot_margin,
+            lambda price: (timing - 1.0) * price,
+        )
+    except fixed_offers.HistoryError as exc:
+        past = {"quarterly": [], "monthly": [], "class": None}
+        notes.append(f"menneitä päätöksiä ei laskettu: {exc}")
+
     if warning:
         notes.append(warning)
     if len(months) < months_in_period:
@@ -131,7 +249,7 @@ def run(
             "winter_share": round(prof.winter_share, 4),
             "summer_share": round(prof.summer_share, 4),
             "style": prof.style,
-            "resolution_switch": _resolution_switch(readings),
+            "resolution": _resolution(readings, prof.start, prof.end),
         },
         "kulutusvaikutus": {
             "c_kwh": round(analysis.average_kulutusvaikutus(months), 3),
@@ -149,7 +267,12 @@ def run(
             ],
         },
         "spot_reference_c_kwh": round(analysis.spot_reference(months), 3),
+        "own_average_c_kwh": round(
+            analysis.spot_reference(months) + analysis.average_kulutusvaikutus(months), 3
+        ),
         "forward": _forward_dict(forward_result),
+        "forward_offers": _forward_offers_dict(off_forward, forward_offers.SIGMA, spot_margin),
+        "history": _history_dict(past, _month_label(months[-1].key) if months else None),
         "offers": [
             {
                 "name": cost.offer.name,

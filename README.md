@@ -55,6 +55,22 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   vaihdos), tuntijakauman pylväskaavio, §3 futuurihajotelma, kuvaaja (forward-viiva ja
   oman kulutuksen pylväät) ja avattava kuukausitaulukko
 
+**Vaihe 5 — tarjoukset futuurihinnalla ja suositus (valmis).**
+- `forward_offers.py`: jokainen Oomi-tarjous hinnoitellaan samalle horisontille kuin
+  futuurikäyrä (pörssi = (hinta + marginaali) × (1 + kv), hybridi = hinta × (1 + kv),
+  kiinteä = hinta, kausi = talvella kiinteä ja muulloin pörssi kesämarginaalilla) sekä
+  perusmaksut kampanja huomioiden; `vs_spot_eur` vertaa samanpituiseen pörssijaksoon
+- `recommend()`: hintariskin hajotelma 10 000 satunnaisella hintapolulla
+  (keskiarvon säilyttävä lognormaali, σ = 0,45/vuosi, lattia 3,0 c/kWh):
+  todennäköisyys voittaa pörssi, mediaani- ja häntätappiot, paras 5 %
+- `history.py`: sama päätös menneisyydessä — päätöshetken 2 vuoden kiinteä hinta
+  Energiavaraston hintatilastosta lähimmässä kulutusluokassa, neljännesvuosittain
+  48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh
+- Käyttöliittymä: yhteenveto (keskimääräinen vuosi taulukon kuukausikeskiarvoista ja
+  mittausvälin vaihdos 60 -> 15 min), valkoiset kuvaajakortit (tuntijakauma, forward-käyrä
+  ja oma kulutus), §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §6 menneet
+  päätökset, §7 suositus lukuineen
+
 **Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
 - `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen
   tuntijakauma), kulutusvaikutus kuukausittain (kulutuspainotettu hinta vs. kuukauden
@@ -87,12 +103,14 @@ sahkosopimusneuvoja/
   data/seed/        Energiaviraston historia, Oomin tilannekuva
   analysis.py       kulutusprofiili, kulutusvaikutus, sopimusten hinnat
   forward.py        futuurimarkkinan hinta kulutukselle (A / W / W_t)
+  forward_offers.py tarjousten hinta horisontille, hintariski, suositus
+  history.py        mitä pörssi, hybridi ja kiinteä olisivat maksaneet menneisyydessä
   report.py         analyysin kokoaminen JSON-tulokseksi
   web/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
-tests/              pytest-testit (67)
+tests/              pytest-testit (73)
 pyproject.toml
 ```
 

@@ -17,6 +17,19 @@ from .sources.oomi import Offer
 WINTER_MONTHS = (11, 12, 1, 2, 3)
 MIN_COVERAGE = 0.5                 # vähintään puolet kuukauden tunneista hinnoiteltava
 
+# Kausijaottelu ja tyypilliset vuorokausimuodot hintojen arvioimiseen kuukausille, joilta
+# ei ole mitattua kulutusvaikutusta (keskiarvo 1 kussakin kaudessa).
+SEASONS = {"talvi": (11, 12, 1, 2, 3), "kesä": (5, 6, 7, 8, 9), "välikausi": (4, 10)}
+PRICE_SHAPES = {
+    "talvi": [0.85, 0.75, 0.65, 0.62, 0.65, 0.80, 1.00, 1.20, 1.25, 1.15, 1.00, 0.95,
+              0.90, 0.85, 0.85, 0.95, 1.15, 1.35, 1.40, 1.30, 1.20, 1.10, 1.00, 0.90],
+    "kesä": [0.88, 0.82, 0.78, 0.76, 0.76, 0.80, 0.86, 0.94, 0.98, 0.88, 0.72, 0.62,
+             0.56, 0.56, 0.60, 0.68, 0.80, 1.00, 1.18, 1.28, 1.22, 1.12, 1.02, 0.94],
+}
+PRICE_SHAPES["välikausi"] = [
+    (PRICE_SHAPES["talvi"][h] + PRICE_SHAPES["kesä"][h]) / 2 for h in range(24)
+]
+
 
 class AnalysisError(ValueError):
     """Laskentaa ei voitu tehdä annetuilla tiedoilla."""
@@ -119,6 +132,66 @@ def profile(
         summer_share=summer,
         style=style,
     )
+
+
+def timing_ratio(readings: list[Reading], shares: dict[int, float]) -> float:
+    """Kulutuksen ajoituskerroin tyypillisellä hintamuodolla (1,0 = keskimääräinen).
+
+    Kullekin kaudelle lasketaan tuntijakauma (keskiarvo 1) ja verrataan sitä kauden
+    tyypilliseen hintamuotoon; kaudet painotetaan niiden kulutusosuuksilla. Kerrointa
+    käytetään vain niille kuukausille, joilta mitattua kulutusvaikutusta ei ole.
+    """
+    chosen = consumption.filter_period(readings, None, None)
+    sums: dict[str, dict[int, float]] = {season: {} for season in SEASONS}
+    days: dict[str, set[str]] = {season: set() for season in SEASONS}
+    for reading in chosen:
+        local = reading.local_start
+        for season, season_months in SEASONS.items():
+            if local.month not in season_months:
+                continue
+            bucket = sums[season]
+            bucket[local.hour] = bucket.get(local.hour, 0.0) + reading.kwh
+            days[season].add(local.date().isoformat())
+            break
+    total = 0.0
+    ratio = 0.0
+    for season, season_months in SEASONS.items():
+        share = sum(shares.get(month, 0.0) for month in season_months)
+        if share <= 0 or not days[season]:
+            continue
+        days_count = len(days[season])
+        shape = [sums[season].get(hour, 0.0) / days_count for hour in range(24)]
+        mean = sum(shape) / 24.0
+        if mean <= 0:
+            continue
+        shape = [value / mean for value in shape]
+        price = PRICE_SHAPES[season]
+        shape_mean = sum(price) / 24.0
+        price = [value / shape_mean for value in price]
+        season_ratio = sum(a * b for a, b in zip(shape, price)) / 24.0
+        ratio += share * season_ratio
+        total += share
+    return ratio / total if total else 1.0
+
+
+def resolution_months(
+    readings: list[Reading], start: tuple[int, int], end: tuple[int, int]
+) -> dict[tuple[int, int], int]:
+    """Kuukauden vallitseva mittausväli sekunteina (tunti 3600, vartti 900)."""
+    chosen = consumption.filter_period(readings, start, end)
+    gaps: dict[tuple[int, int], list[float]] = {}
+    for i, reading in enumerate(chosen):
+        if i + 1 >= len(chosen):
+            continue
+        gap = (chosen[i + 1].start - reading.start).total_seconds()
+        if gap <= 0 or gap > 86400:
+            continue
+        gaps.setdefault(reading.month, []).append(gap)
+    out: dict[tuple[int, int], int] = {}
+    for month, values in gaps.items():
+        values.sort()
+        out[month] = int(values[len(values) // 2])
+    return out
 
 
 # ---------------------------------------------------------------------------

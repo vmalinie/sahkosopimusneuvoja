@@ -44,15 +44,32 @@ details summary { cursor: pointer; color: var(--accent); margin-bottom: 12px; fo
 .huom { color: var(--dim); font-size: 14px; line-height: 1.55; }
 
 
-/* --- kuvaajat ja selitteet --- */
-.kuvaaja { width: 100%; height: auto; display: block; margin: 4px 0 16px; }
-.kuvaaja text { font-size: 12px; fill: var(--dim); font-family: inherit; }
-.kuvaaja .palkki { fill: #3a4756; }
-.kuvaaja .viiva { fill: none; stroke: var(--accent); stroke-width: 2; }
-.kuvaaja .akseli { stroke: var(--line); stroke-width: 1; }
+/* --- kuvaajakortit --- */
+.kortti { background: #ffffff; color: #1b2430; border-radius: 12px; padding: 18px 20px 14px;
+          margin: 6px 0 20px; }
+.kortti h3 { font-size: 19px; margin: 0 0 4px; color: #12202e; }
+.kortti-ala { color: #5a6672; font-size: 14px; margin: 0 0 10px; line-height: 1.5; }
+.kuvaaja { width: 100%; height: auto; display: block; margin: 6px 0; }
+.kuvaaja text { font-size: 12px; fill: #5a6672; font-family: inherit; }
+.kuvaaja .ruudukko { stroke: #e6ebf0; stroke-width: 1; }
+.kuvaaja .akseli { stroke: #c3ccd6; stroke-width: 1; }
+.kuvaaja .palkki { fill: #2f6fd0; }
+.kuvaaja .palkki-harmaa { fill: #d3dae2; }
+.kuvaaja .viiva { fill: none; stroke: #1f6fd0; stroke-width: 2.2; }
+.kuvaaja .piste { fill: #1f6fd0; }
+.kuvaaja .pisteluku { fill: #1f6fd0; font-size: 11px; }
+.kuvaaja .viite { stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+
+/* --- selitteet, taulukot ja listat --- */
 .selite { font-size: 14px; color: var(--dim); margin: 0 0 14px; }
 ol.askeleet { margin: 0 0 16px; padding-left: 22px; font-size: 15px; }
 ol.askeleet li { margin-bottom: 8px; }
-.kaava { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px;
-         background: #0d1116; border: 1px solid var(--line); border-radius: 6px;
-         padding: 10px 12px; margin: 0 0 16px; white-space: pre-wrap; }
+.alotsikko { font-size: 16px; margin: 18px 0 8px; }
+table.kuukaudet { font-size: 14px; }
+table.kuukaudet th, table.kuukaudet td { padding: 6px 5px; text-align: right;
+  font-variant-numeric: tabular-nums; }
+table.kuukaudet th:first-child, table.kuukaudet td:first-child { text-align: left; }
+.suositusotsikko { font-size: 17px; margin: 0 0 10px; }
+ul.suositus, ul.perusmaksut { margin: 0 0 14px; padding-left: 20px; font-size: 15px;
+  line-height: 1.55; }
+ul.suositus li, ul.perusmaksut li { margin-bottom: 8px; }
