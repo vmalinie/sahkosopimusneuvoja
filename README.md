@@ -38,7 +38,9 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   2023-11 eroaa 0,17 c/kWh (2 %)
 - Futuurit: Euronextin selvityshinnat, Suomen alue = järjestelmähinta + EPAD
   (NSBM+HLBM, NSBQ+HLBQ, NSBY+HLBY), käyrä 24 kk: kuukaudet -> neljännekset -> vuodet
-- Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva
+- Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva;
+  12 kuukauden määräaikaiset jätetään pois (`drop_short_terms`), vertailussa vain
+  24 kk ja toistaiseksi voimassa olevat
 - Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
 - Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
 
@@ -110,7 +112,7 @@ sahkosopimusneuvoja/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
-tests/              pytest-testit (73)
+tests/              pytest-testit (75)
 pyproject.toml
 ```
 

@@ -184,7 +184,9 @@ def run(
     months = analysis.month_prices(readings, prices, prof.start, prof.end)
     months_in_period = analysis.calendar_months(prof.start, prof.end)
 
-    candidates = offers if offers is not None else oomi.comparable(oomi.load_snapshot())
+    candidates = oomi.drop_short_terms(
+        offers if offers is not None else oomi.comparable(oomi.load_snapshot())
+    )
     costs = analysis.price_offers(candidates, months, months_in_period)
 
     forward_result: forward.ForwardResult | None = None

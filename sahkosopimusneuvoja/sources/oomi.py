@@ -197,6 +197,11 @@ def comparable(offers: list[Offer]) -> list[Offer]:
     return [offer for offer in offers if offer.kind in COMPARABLE_KINDS]
 
 
+def drop_short_terms(offers: list[Offer]) -> list[Offer]:
+    """Jätä pois 12 kuukauden määräaikaiset: vertailu tehdään 24 kk sopimuksilla."""
+    return [offer for offer in offers if not offer.name.strip().endswith("12 kk")]
+
+
 def fetch_offers(url: str = OOMI_URL) -> list[Offer]:
     """Hae Oomin tuotteet ja hinnat juuri nyt."""
     try:
