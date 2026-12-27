@@ -31,7 +31,11 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 - Kulutustiedoston luku: puolipiste, desimaalipilkku, UTF-8-BOM, PT1H/PT15M,
   ERROR-rivit ohitetaan, EST kelpaa, kuukausirajaus paikallisen ajan mukaan
 - Spot: Eleringin julkinen API (EUR/MWh veroton, UTC) -> verollinen c/kWh paikalliselle
-  tunnille; ALV 24 % / 25,5 % vaihtuu 1.9.2024; varttitunnit keskiarvotetaan tunneiksi
+  tunnille; ALV 24 % / 10 % (1.12.2022-30.4.2023) / 24 % / 25,5 % (1.9.2024-);
+  varttitunnit keskiarvotetaan tunneiksi. Välimuistiin tallennetaan veroton EUR/MWh,
+  joten ALV-muunnos tehdään vasta luettaessa.
+  Ristiintarkistus aiempaan kuukausisarjaan (60 kk): 59/60 kk eroaa alle 0,05 c/kWh,
+  2023-11 eroaa 0,17 c/kWh (2 %)
 - Futuurit: Euronextin selvityshinnat, Suomen alue = järjestelmähinta + EPAD
   (NSBM+HLBM, NSBQ+HLBQ, NSBY+HLBY), käyrä 24 kk: kuukaudet -> neljännekset -> vuodet
 - Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva
@@ -49,7 +53,7 @@ Testit: `uv run --with pytest pytest -q` (tai `python3 -m pytest`, jos pytest on
 sahkosopimusneuvoja/
   gui.py            paikallinen palvelin (127.0.0.1) ja staattisten tiedostojen jako
   collect.py        tietolähteiden haku komentoriviltä
-  config.py         polut, ALV, yksikkömuunnokset, kuukausiaput
+  config.py         polut, ALV-historia, yksikkömuunnokset, kuukausiaput
   net.py            http_get (gzip, selainotsikot)
   consumption.py    Datahubin CSV-viennin luku ja kuukausisummat
   sources/
@@ -62,7 +66,7 @@ sahkosopimusneuvoja/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset
-tests/              pytest-testit (26)
+tests/              pytest-testit (27)
 pyproject.toml
 ```
 

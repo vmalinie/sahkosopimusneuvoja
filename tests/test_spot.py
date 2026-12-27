@@ -7,13 +7,19 @@ from sahkosopimusneuvoja import config
 from sahkosopimusneuvoja.sources import spot
 
 
-def test_vat_factor_follows_the_2024_change():
+def test_vat_factor_follows_the_rate_history():
+    assert config.vat_factor(dt.date(2022, 11, 30)) == pytest.approx(1.24)
+    assert config.vat_factor(dt.date(2022, 12, 1)) == pytest.approx(1.10)
+    assert config.vat_factor(dt.date(2023, 4, 30)) == pytest.approx(1.10)
+    assert config.vat_factor(dt.date(2023, 5, 1)) == pytest.approx(1.24)
     assert config.vat_factor(dt.date(2024, 8, 31)) == pytest.approx(1.24)
     assert config.vat_factor(dt.date(2024, 9, 1)) == pytest.approx(1.255)
 
 
 def test_eur_mwh_to_c_kwh():
     # 100 EUR/MWh = 10 c/kWh verottomana
+    assert config.eur_mwh_to_c_kwh(100.0, dt.date(2023, 1, 1)) == pytest.approx(11.00)
+    assert config.eur_mwh_to_c_kwh(100.0, dt.date(2022, 1, 1)) == pytest.approx(12.40)
     assert config.eur_mwh_to_c_kwh(100.0, dt.date(2024, 1, 1)) == pytest.approx(12.40)
     assert config.eur_mwh_to_c_kwh(100.0, dt.date(2025, 1, 1)) == pytest.approx(12.55)
 
@@ -64,11 +70,15 @@ def test_hourly_averages_quarter_hours():
     assert spot.monthly_means(prices)["2025-10"] == pytest.approx(6.2)
 
 
-def test_cache_round_trip_and_refresh_merges(monkeypatch, tmp_path):
-    prices = {("2025-01-01", 0, 0): 5.5, ("2025-01-01", 0, 15): 6.5}
-    spot.save_cache(prices)
-    assert spot.load_cache() == pytest.approx(prices)
+def test_cache_stores_vat_free_eur_mwh_and_loads_as_c_kwh(tmp_path):
+    raw = {("2025-01-01", 0, 0): 50.0, ("2025-01-01", 0, 15): 60.0}
+    spot.save_cache(raw)
+    assert spot.load_cache() == pytest.approx({key: value / 10 * 1.255 for key, value in raw.items()})
     assert spot.load_cache(tmp_path / "olematon.csv") == {}
+
+
+def test_refresh_merges_fetched_into_cache(monkeypatch):
+    spot.save_cache({("2025-01-01", 0, 0): 50.0})
 
     def fake(url, timeout=0):
         return elering_json([{"timestamp": 1735776000, "price": 80.0}])   # 2.1.2025 00:00 UTC
@@ -80,12 +90,12 @@ def test_cache_round_trip_and_refresh_merges(monkeypatch, tmp_path):
 
 
 def test_refresh_falls_back_to_cache(monkeypatch):
-    spot.save_cache({("2025-01-01", 0, 0): 5.5})
+    spot.save_cache({("2025-01-01", 0, 0): 50.0})
 
     def broken(url, timeout=0):
         raise RuntimeError("verkko poikki")
 
     monkeypatch.setattr(spot, "http_get", broken)
     cached, warning = spot.refresh(dt.date(2025, 1, 2), dt.date(2025, 1, 3))
-    assert cached == pytest.approx({("2025-01-01", 0, 0): 5.5})
+    assert cached == pytest.approx({("2025-01-01", 0, 0): 50.0 / 10 * 1.255})
     assert "välimuistia" in warning

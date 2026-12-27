@@ -13,8 +13,15 @@ SEED_DIR = PACKAGE_DIR / "data" / "seed"
 # kulutusdatassakaan — Datahubin lukemat ovat UTC:tä ja kellonajat tulkitaan +2:lla).
 TZ_LOCAL = dt.timezone(dt.timedelta(hours=2), "UTC+2")
 
-# Sähkön arvonlisävero Suomessa: 24 % 31.8.2024 asti, 25,5 % 1.9.2024 alkaen.
-VAT_CHANGE = dt.date(2024, 9, 1)
+# Sähkön arvonlisävero Suomessa:
+#   24 %   1.12.2022 asti
+#   10 %   1.12.2022 - 30.4.2023  (väliaikainen alennus)
+#   24 %   1.5.2023 - 31.8.2024
+#   25,5 % 1.9.2024 alkaen
+VAT_REDUCED_FROM = dt.date(2022, 12, 1)
+VAT_REDUCED_UNTIL = dt.date(2023, 5, 1)
+VAT_255_FROM = dt.date(2024, 9, 1)
+VAT_10 = 0.10
 VAT_24 = 0.24
 VAT_255 = 0.255
 
@@ -28,8 +35,12 @@ def cache_dir() -> Path:
 
 
 def vat_factor(day: dt.date) -> float:
-    """Arvonlisäverokerroin (1.24 tai 1.255) päivälle."""
-    return 1.0 + (VAT_255 if day >= VAT_CHANGE else VAT_24)
+    """Arvonlisäverokerroin päivälle (1.24, 1.10 tai 1.255)."""
+    if day >= VAT_255_FROM:
+        return 1.0 + VAT_255
+    if VAT_REDUCED_FROM <= day < VAT_REDUCED_UNTIL:
+        return 1.0 + VAT_10
+    return 1.0 + VAT_24
 
 
 def eur_mwh_to_c_kwh(price_eur_mwh: float, day: dt.date) -> float:

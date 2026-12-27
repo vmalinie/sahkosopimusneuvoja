@@ -162,51 +162,57 @@ def _cache_path(day: dt.date) -> Path:
 
 
 def fetch_curve(today: dt.date | None = None, use_cache: bool = True) -> ForwardCurve:
-    """Hae Suomen alueen forward-käyrä (järjestelmähinta + EPAD) ja välimuistita se päiväksi."""
+    """Hae Suomen alueen forward-käyrä (järjestelmähinta + EPAD) ja välimuistita se päiväksi.
+
+    Välimuistiin tallennetaan veroton EUR/MWh ja selvityspäivä; c/kWh lasketaan luettaessa
+    selvityspäivän arvonlisäverolla.
+    """
     today = today or dt.date.today()
     path = _cache_path(today)
+    raw: dict[str, tuple[float, str]] = {}
+    as_of: dt.date | None = None
+
     if use_cache and path.exists():
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
-            return ForwardCurve(
-                as_of=dt.date.fromisoformat(document["as_of"]),
-                prices={k: (float(v[0]), str(v[1])) for k, v in document["prices"].items()},
-            )
+            as_of = dt.date.fromisoformat(document["as_of"])
+            raw = {m: (float(v[0]), str(v[1])) for m, v in document["eur_mwh"].items()}
         except (KeyError, ValueError, json.JSONDecodeError, IndexError):
+            raw, as_of = {}, None
+
+    if not raw:
+        settlement_dates: list[dt.date] = []
+        for block in blocks(today):
+            try:
+                system = fetch_series(block.system_product, block.expiry)
+                epad = fetch_series(block.epad_product, block.expiry)
+            except (FuturesError, RuntimeError):
+                continue
+            common = sorted(set(system) & set(epad))
+            if not common:
+                continue
+            day = common[-1]
+            area_price = system[day] + epad[day]
+            for year, month in block.months:
+                raw[f"{year:04d}-{month:02d}"] = (area_price, block.kind)
+            settlement_dates.append(day)
+        if not raw:
+            raise FuturesError("forward-käyrästä ei saatu yhtään hintaakaan")
+        as_of = max(settlement_dates)
+        try:
+            path.write_text(
+                json.dumps(
+                    {
+                        "as_of": as_of.isoformat(),
+                        "eur_mwh": {m: [v[0], v[1]] for m, v in sorted(raw.items())},
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+        except OSError:
             pass
 
-    prices: dict[str, tuple[float, str]] = {}
-    settlement_dates: list[dt.date] = []
-    for block in blocks(today):
-        try:
-            system = fetch_series(block.system_product, block.expiry)
-            epad = fetch_series(block.epad_product, block.expiry)
-        except (FuturesError, RuntimeError):
-            continue
-        common = sorted(set(system) & set(epad))
-        if not common:
-            continue
-        day = common[-1]
-        area_price = system[day] + epad[day]
-        value = eur_mwh_to_c_kwh(area_price, day)
-        for year, month in block.months:
-            prices[f"{year:04d}-{month:02d}"] = (value, block.kind)
-        settlement_dates.append(day)
-
-    if not prices:
-        raise FuturesError("forward-käyrästä ei saatu yhtään hintaakaan")
-    curve = ForwardCurve(as_of=max(settlement_dates), prices=prices)
-    try:
-        path.write_text(
-            json.dumps(
-                {
-                    "as_of": curve.as_of.isoformat(),
-                    "prices": {k: [v[0], v[1]] for k, v in sorted(curve.prices.items())},
-                },
-                ensure_ascii=False,
-            ),
-            encoding="utf-8",
-        )
-    except OSError:
-        pass
-    return curve
+    assert as_of is not None
+    prices = {m: (eur_mwh_to_c_kwh(v, as_of), kind) for m, (v, kind) in raw.items()}
+    return ForwardCurve(as_of=as_of, prices=prices)
