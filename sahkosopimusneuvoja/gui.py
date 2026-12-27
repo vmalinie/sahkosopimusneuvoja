@@ -10,13 +10,16 @@ selain lähettää kulutustiedoston tälle paikalliselle palvelimelle eikä mihi
 """
 
 import argparse
-import os
+import json
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from . import report
+
 WEB = Path(__file__).resolve().parent / "web"
+MAX_PYYNTO = 40 * 1024 * 1024
 
 TYYPIT = {
     ".html": "text/html; charset=utf-8",
@@ -52,6 +55,33 @@ class Kasittelija(BaseHTTPRequestHandler):
             return
         tyyppi = TYYPIT.get(tiedosto.suffix, "application/octet-stream")
         self._laheta(200, tiedosto.read_bytes(), tyyppi)
+
+    def _laheta_json(self, koodi, data):
+        self._laheta(koodi, json.dumps(data, ensure_ascii=False).encode("utf-8"),
+                     "application/json; charset=utf-8")
+
+    def do_POST(self):
+        if self.path.split("?", 1)[0] != "/analyysi":
+            self._laheta(404, b"not found", "text/plain; charset=utf-8")
+            return
+        try:
+            pituus = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            pituus = 0
+        if pituus <= 0 or pituus > MAX_PYYNTO:
+            self._laheta_json(413, {"virhe": "pyyntö on tyhjä tai liian suuri"})
+            return
+        try:
+            pyynto = json.loads(self.rfile.read(pituus).decode("utf-8"))
+            tulos = report.run(
+                pyynto.get("csv") or "",
+                pyynto.get("alku") or None,
+                pyynto.get("loppu") or None,
+            )
+        except (ValueError, RuntimeError, KeyError, TypeError) as virhe:
+            self._laheta_json(400, {"virhe": str(virhe)})
+            return
+        self._laheta_json(200, tulos)
 
 
 def main():

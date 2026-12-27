@@ -146,6 +146,23 @@ def refresh(
     return to_c_kwh(raw), None
 
 
+def ensure(
+    start: dt.date,
+    end: dt.date,
+    path: str | Path | None = None,
+) -> tuple[dict[PriceKey, float], str | None]:
+    """Varmista, että välimuisti kattaa päivät [start, end); hae puuttuvat."""
+    cached = load_cache(path)
+    days = {key[0] for key in cached}
+    needed = {
+        (start + dt.timedelta(days=offset)).isoformat()
+        for offset in range((end - start).days)
+    }
+    if needed and needed <= days:
+        return cached, None
+    return refresh(start, end, path)
+
+
 def hourly(prices: dict[PriceKey, float]) -> dict[tuple[str, int], float]:
     """Tuntikeskiarvot: {(päivä, tunti): c/kWh}. Varttitunnit keskiarvotetaan tunneiksi."""
     sums: dict[tuple[str, int], list[float]] = {}

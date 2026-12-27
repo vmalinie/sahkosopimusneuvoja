@@ -5,3 +5,39 @@ import pytest
 def oma_valimuisti(tmp_path, monkeypatch):
     """Jokainen testi saa oman välimuistihakemiston."""
     monkeypatch.setenv("SAHKOSOPIMUSNEUVOJA_CACHE", str(tmp_path / "cache"))
+
+
+def _rivit(kk: int, vuosi: int = 2025) -> list[str]:
+    """Täysi kuukausi tuntilukemia, 1,0 kWh joka tunti (paikallista aikaa)."""
+    import datetime as dt
+
+    alku = dt.datetime(vuosi, kk, 1, tzinfo=dt.timezone.utc) - dt.timedelta(hours=2)
+    rivit = []
+    for tunti in range(28 * 24 if kk == 2 else 31 * 24 if kk in (1, 3, 5, 7, 8, 10, 12) else 30 * 24):
+        aika = alku + dt.timedelta(hours=tunti)
+        rivit.append(
+            f"1000000000000000000000000000001;Kulutus;PT1H;KWH;OK;"
+            f"{aika.strftime('%Y-%m-%dT%H:%M:%SZ')};1,0;OK"
+        )
+    return rivit
+
+
+@pytest.fixture
+def kahden_kuukauden_csv():
+    """Tammi- ja helmikuu 2025, 1,0 kWh tunneilta, Datahubin otsikolla."""
+    otsikko = "Mittauspisteen tunnus;Tuotteen tyyppi;Resoluutio;Yksikkötyyppi;Lukeman tyyppi;Alkuaika;Määrä;Laatu"
+    return "\ufeff" + otsikko + "\n" + "\n".join(_rivit(1) + _rivit(2)) + "\n"
+
+
+@pytest.fixture
+def tasahinnat():
+    """Jokaiselle tammi-helmikuun 2025 paikalliselle tunnille hinta 10,0 c/kWh."""
+    import datetime as dt
+
+    hinnat = {}
+    paiva = dt.date(2025, 1, 1)
+    while paiva <= dt.date(2025, 2, 28):
+        for tunti in range(24):
+            hinnat[(paiva.isoformat(), tunti, 0)] = 10.0
+        paiva += dt.timedelta(days=1)
+    return hinnat

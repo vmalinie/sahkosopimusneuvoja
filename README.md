@@ -42,8 +42,18 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 - Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
 - Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
 
-**Seuraavaksi:** laskenta (kulutusprofiili, sopimusten hinnat, vertailu). Painike
-kertoo toistaiseksi, ettei analyysi ole vielä käytössä.
+**Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
+- `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen
+  tuntijakauma), kulutusvaikutus kuukausittain (kulutuspainotettu hinta vs. kuukauden
+  keskiarvo, vaatii vähintään 50 % tuntien hintapeiton), sopimusten hinnat kulutukselle
+  (pörssi = painotettu hinta + marginaali, hybridi = perushinta + kulutusvaikutus,
+  kiinteä = hinta, kausi = talvihinta + kesällä pörssi + marginaali) ja perusmaksut
+  kampanjan ilmaisine kuukausineen
+- `report.py`: kokoaa kulutustiedoston, välimuistin spot-hinnat ja Oomin tarjoukset
+  JSON-tulokseksi (`period`, `profile`, `kulutusvaikutus`, `offers`, `notes`)
+- Käyttöliittymä: `POST /analyysi` (paikallinen palvelin) ja tuloksen piirto
+  (`app.js`): yhteenveto, kulutusprofiili kWh-palkkeineen, kuukausikohtainen
+  kulutusvaikutus avattavassa taulukossa, sopimukset halvin ensin
 
 Testit: `uv run --with pytest pytest -q` (tai `python3 -m pytest`, jos pytest on asennettu).
 
@@ -62,11 +72,13 @@ sahkosopimusneuvoja/
     oomi.py         oomi.fi:n tuotekortit ja tilannekuva
     fixed_offers.py Energiaviraston määräaikaisten hintahistoria
   data/seed/        Energiaviraston historia, Oomin tilannekuva
+  analysis.py       kulutusprofiili, kulutusvaikutus, sopimusten hinnat
+  report.py         analyysin kokoaminen JSON-tulokseksi
   web/
     index.html      sivu
     tyyli.css       ulkoasu
-    app.js          tiedoston luku, ajanjakson oletukset
-tests/              pytest-testit (29)
+    app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
+tests/              pytest-testit (57)
 pyproject.toml
 ```
 

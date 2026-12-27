@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import io
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -50,46 +51,51 @@ def _column_index(names: list[str], candidates: tuple[str, ...], path: Path) -> 
     raise ConsumptionError(f"{path}: saraketta {candidates} ei löytynyt; sarakkeet: {names}")
 
 
-def parse_export(path: str | Path) -> list[Reading]:
-    """Lue Datahubin CSV-vienti -> lukemat aikajärjestyksessä.
+def parse_text(text: str, name: str = "tiedosto") -> list[Reading]:
+    """Lue Datahubin CSV-vienti tekstinä -> lukemat aikajärjestyksessä.
 
     Ohittaa rivit, joiden laatu on ERROR tai joiden aika tai määrä ei ole luettavissa.
     EST-rivit (arvioitu lukema) kelpuutetaan — ne ovat kulutusdataa siinä missä muutkin.
     """
-    path = Path(path)
+    reader = csv.reader(io.StringIO(text.lstrip("\ufeff")), delimiter=";")
+    try:
+        header = [h.strip() for h in next(reader)]
+    except StopIteration as exc:
+        raise ConsumptionError(f"{name}: tiedosto on tyhjä") from exc
+
+    source = Path(name)
+    i_time = _column_index(header, TIME_COLUMNS, source)
+    i_value = _column_index(header, VALUE_COLUMNS, source)
+    i_quality = header.index(QUALITY_COLUMN) if QUALITY_COLUMN in header else None
+    i_res = header.index(RESOLUTION_COLUMN) if RESOLUTION_COLUMN in header else None
+    needed = max(i_time, i_value)
+
     readings: list[Reading] = []
-    with path.open(encoding="utf-8-sig", newline="") as handle:
-        reader = csv.reader(handle, delimiter=";")
+    for row in reader:
+        if len(row) <= needed:
+            continue
+        if i_quality is not None and row[i_quality].strip().upper() == "ERROR":
+            continue
         try:
-            header = [h.strip() for h in next(reader)]
-        except StopIteration as exc:
-            raise ConsumptionError(f"{path}: tiedosto on tyhjä") from exc
-
-        i_time = _column_index(header, TIME_COLUMNS, path)
-        i_value = _column_index(header, VALUE_COLUMNS, path)
-        i_quality = header.index(QUALITY_COLUMN) if QUALITY_COLUMN in header else None
-        i_res = header.index(RESOLUTION_COLUMN) if RESOLUTION_COLUMN in header else None
-        needed = max(i_time, i_value)
-
-        for row in reader:
-            if len(row) <= needed:
-                continue
-            if i_quality is not None and row[i_quality].strip().upper() == "ERROR":
-                continue
-            try:
-                kwh = float(row[i_value].replace("\xa0", "").replace(" ", "").replace(",", "."))
-                start = dt.datetime.fromisoformat(row[i_time].strip().replace("Z", "+00:00"))
-            except ValueError:
-                continue
-            if start.tzinfo is None:
-                start = start.replace(tzinfo=dt.timezone.utc)
-            resolution = row[i_res].strip() if i_res is not None and len(row) > i_res else ""
-            readings.append(Reading(start=start, kwh=kwh, resolution=resolution))
+            kwh = float(row[i_value].replace("\xa0", "").replace(" ", "").replace(",", "."))
+            start = dt.datetime.fromisoformat(row[i_time].strip().replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if start.tzinfo is None:
+            start = start.replace(tzinfo=dt.timezone.utc)
+        resolution = row[i_res].strip() if i_res is not None and len(row) > i_res else ""
+        readings.append(Reading(start=start, kwh=kwh, resolution=resolution))
 
     if not readings:
-        raise ConsumptionError(f"{path}: yhtään luettavaa lukemaa ei löytynyt")
+        raise ConsumptionError(f"{name}: yhtään luettavaa lukemaa ei löytynyt")
     readings.sort(key=lambda r: r.start)
     return readings
+
+
+def parse_export(path: str | Path) -> list[Reading]:
+    """Lue Datahubin CSV-vienti tiedostosta."""
+    path = Path(path)
+    return parse_text(path.read_text(encoding="utf-8-sig"), name=str(path))
 
 
 def filter_period(
