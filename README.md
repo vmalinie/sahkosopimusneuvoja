@@ -12,6 +12,11 @@ tallenneta.
 ```bash
 python3 -m sahkosopimusneuvoja.gui            # avaa http://127.0.0.1:8765
 python3 -m sahkosopimusneuvoja.gui --port 9000 --no-browser
+
+python3 -m sahkosopimusneuvoja.collect spot --alku 2023-01-01
+python3 -m sahkosopimusneuvoja.collect futuurit
+python3 -m sahkosopimusneuvoja.collect oomi
+python3 -m sahkosopimusneuvoja.collect kiinteat
 ```
 
 ## Tila
@@ -22,19 +27,42 @@ python3 -m sahkosopimusneuvoja.gui --port 9000 --no-browser
   alun ja lopun kuukausivalitsimilla
 - Viimeisin täysi kuukausi luetaan tiedostosta (UTC-aikaleimat, suomen aika UTC+2)
 
+**Vaihe 2 — CSV-luku ja tietolähteet (valmis).**
+- Kulutustiedoston luku: puolipiste, desimaalipilkku, UTF-8-BOM, PT1H/PT15M,
+  ERROR-rivit ohitetaan, EST kelpaa, kuukausirajaus paikallisen ajan mukaan
+- Spot: Eleringin julkinen API (EUR/MWh veroton, UTC) -> verollinen c/kWh paikalliselle
+  tunnille; ALV 24 % / 25,5 % vaihtuu 1.9.2024; varttitunnit keskiarvotetaan tunneiksi
+- Futuurit: Euronextin selvityshinnat, Suomen alue = järjestelmähinta + EPAD
+  (NSBM+HLBM, NSBQ+HLBQ, NSBY+HLBY), käyrä 24 kk: kuukaudet -> neljännekset -> vuodet
+- Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva
+- Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
+- Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
+
 **Seuraavaksi:** laskenta (kulutusprofiili, sopimusten hinnat, vertailu). Painike
 kertoo toistaiseksi, ettei analyysi ole vielä käytössä.
+
+Testit: `uv run --with pytest pytest -q` (tai `python3 -m pytest`, jos pytest on asennettu).
 
 ## Rakenne
 
 ```
 sahkosopimusneuvoja/
   gui.py            paikallinen palvelin (127.0.0.1) ja staattisten tiedostojen jako
-  __main__.py
+  collect.py        tietolähteiden haku komentoriviltä
+  config.py         polut, ALV, yksikkömuunnokset, kuukausiaput
+  net.py            http_get (gzip, selainotsikot)
+  consumption.py    Datahubin CSV-viennin luku ja kuukausisummat
+  sources/
+    spot.py         Elering day-ahead -> c/kWh paikalliselle tunnille
+    futures.py      Euronext selvityshinnat -> Suomen alueen forward-käyrä
+    oomi.py         oomi.fi:n tuotekortit ja tilannekuva
+    fixed_offers.py Energiaviraston määräaikaisten hintahistoria
+  data/seed/        Energiaviraston historia, Oomin tilannekuva
   web/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset
+tests/              pytest-testit (26)
 pyproject.toml
 ```
 
@@ -43,3 +71,4 @@ pyproject.toml
 - Ei riippuvuuksia: pelkkä standardikirjasto (Python 3.9+).
 - Ei ulkoisia palveluja, ei seurantaa, ei evästeitä.
 - Raha- ja hintaluvut Suomen käytännön mukaan (c/kWh sisältäen ALV).
+- Jokainen luku on jäljitettävissä lähteeseen ja päivään (`as_of`).
