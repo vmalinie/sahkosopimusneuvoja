@@ -585,11 +585,16 @@ function menneisyysOsio(tulos) {
 
 // --- 6. suositus -------------------------------------------------------------
 
+const Vastuuvapaus =
+  "Huom! Tämä on vain arvio tulevasta sähkönhinnan kehityksestä perustuen ajantasaisiin " +
+  "futuurihintoihin. Tämä ei ole sijoitusneuvo.";
+
 function suositusOsio(tulos) {
   const fo = tulos.forward_offers;
   const osio6 = osio("6. Suositus");
   if (!fo.offers.length) {
     osio6.appendChild(solmu("p", "Ei tarjouksia, joista suositusta voisi laskea.", "huom"));
+    osio6.appendChild(solmu("p", Vastuuvapaus, "huom"));
     return osio6;
   }
   const spot = fo.offers.find((o) => o.kind === "spot");
@@ -607,6 +612,9 @@ function suositusOsio(tulos) {
     lista.appendChild(solmu("li",
       "Pidä pörssisopimus ja käytä sähkö halpoina tunteina: se on arvokkaampaa kuin " +
       "sopimuksen vaihto."));
+    osio6.appendChild(lista);
+    osio6.appendChild(solmu("p", Vastuuvapaus, "huom"));
+    return osio6;
   } else {
     const nimi = voittaja.name;
     const h3 = solmu("p", null, "suositusotsikko");
@@ -627,18 +635,9 @@ function suositusOsio(tulos) {
     lista.appendChild(solmu("li",
       "Jos kaksi seuraavaa talvea ovat leutoja ja tuulisia, pörssi on todennäköisesti " +
       "halvempi. Jos jompikumpi talvi on kylmä ja tyyni, tämä sopimus säästää rahaa."));
-
-    if (ero < 150) {
-      const huom = solmu("p",
-        "Odotettu ero on pieni — alle 150 € kahdessa vuodessa — joten tämä ei ole " +
-        "oikeastaan rahakysymys. Kysymys on siitä, haluatko maksaa hieman katon " +
-        "pahimmasta tapauksesta vai ottaa halvemman keskiarvon ja riskin.", "huom");
-      osio6.appendChild(lista);
-      osio6.appendChild(huom);
-      return osio6;
-    }
   }
   osio6.appendChild(lista);
+  osio6.appendChild(solmu("p", Vastuuvapaus, "huom"));
   return osio6;
 }
 
@@ -653,11 +652,15 @@ function piirra(tulos) {
 
   // --- yhteenveto ----------------------------------------------------------
   const yhteenveto = osio("Yhteenveto");
+  const tarpeeksi = period.months >= 12;
   yhteenveto.appendChild(solmu("p",
     "Ajanjakso " + period.start + " – " + period.end + " (" + period.months + " kuukautta), " +
-    "kulutus yhteensä " + luku(period.kwh, 0) + " kWh. Keskimääräinen vuosi tästä jaksosta " +
-    luku(prof.annual_kwh, 0) + " kWh. Laskettu summaamalla ajanjakson 12 kuukauden " +
-    "keskimääräiset kulutukset alla olevasta taulukosta."));
+    "kulutus yhteensä " + luku(period.kwh, 0) + " kWh." +
+    (tarpeeksi
+      ? " Keskimääräinen vuosi tästä jaksosta " + luku(prof.annual_kwh, 0) + " kWh. " +
+        "Laskettu summaamalla ajanjakson 12 kuukauden keskimääräiset kulutukset alla " +
+        "olevasta taulukosta."
+      : "")));
   if (res && res.switch) {
     yhteenveto.appendChild(solmu("p",
       "Mittarisi siirtyy " + res.before_minutes + " minuutin lukemista " +
@@ -669,6 +672,15 @@ function piirra(tulos) {
 
   box.appendChild(kulutusprofiiliOsio(tulos));
   box.appendChild(kulutusvaikutusOsio(tulos));
+
+  if (!tarpeeksi) {
+    const lyhyt = osio("3. Tulevat hinnat ja suositus");
+    lyhyt.appendChild(solmu("p",
+      "Saadaksesi arvion tulevista hinnoista sekä sopimussuosituksen, tarvitset " +
+      "vähintään 12 kk kulutustietoja.", "huom"));
+    box.appendChild(lyhyt);
+    return;
+  }
 
   const f = tulos.forward;
   if (f) {
