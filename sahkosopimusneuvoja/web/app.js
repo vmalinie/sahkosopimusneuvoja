@@ -466,15 +466,6 @@ function tarjouksetOsio(tulos) {
     ["Tarjous", "Hinta c/kWh", "Perusmaksut", "Tehollinen c/kWh", "Kesto", "Kustannus",
      "Ero pörssiin"], rivit, "numerot"));
 
-  if (fo.breakeven) {
-    const p = solmu("p", fo.breakeven.offer + " voittaa pörssin, kun kulutuksellasi " +
-      "painotettu keskihinta (kohta 3, nyt " + luku(tulos.forward.weighted, 2) +
-      " c/kWh) ylittää ");
-    p.appendChild(solmu("strong", luku(fo.breakeven.price, 2) + " c/kWh"));
-    p.appendChild(document.createTextNode("."));
-    osio4.appendChild(p);
-  }
-
   osio4.appendChild(solmu("p", "Perusmaksut sellaisenaan:", "selite"));
   const lista = document.createElement("ul");
   lista.className = "perusmaksut";
