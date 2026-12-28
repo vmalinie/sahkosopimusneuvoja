@@ -82,7 +82,11 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   kiinteä = hinta, kausi = talvihinta + kesällä pörssi + marginaali) ja perusmaksut
   kampanjan ilmaisine kuukausineen
 - `report.py`: kokoaa kulutustiedoston, välimuistin spot-hinnat ja Oomin tarjoukset
-  JSON-tulokseksi (`period`, `profile`, `kulutusvaikutus`, `offers`, `notes`)
+  JSON-tulokseksi (`period`, `profile`, `kulutusvaikutus`, `market_average_c_kwh`
+  = pörssin tuntihintojen keskiarvo ilman painoja, `seasonal_average_c_kwh`
+  = kuukausikeskiarvot kulutuspainoin, `spot_reference_c_kwh` = toteutunut
+  kulutuspainotettu keskihinta, `offers`, `notes`); oma keskihinta =
+  kausimuoto + kulutusvaikutus
 - Käyttöliittymä: `POST /analyysi` (paikallinen palvelin) ja tuloksen piirto
   (`app.js`): yhteenveto, kulutusprofiili kWh-palkkeineen, kuukausikohtainen
   kulutusvaikutus avattavassa taulukossa, sopimukset halvin ensin
@@ -113,7 +117,7 @@ sahkosopimusneuvoja/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
-tests/              pytest-testit (77)
+tests/              pytest-testit (79)
 pyproject.toml
 ```
 

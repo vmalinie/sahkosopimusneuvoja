@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from . import consumption
 from .config import HELSINKI
 from .consumption import Reading
-from .sources import oomi
+from .sources import oomi, spot
 from .sources.oomi import Offer
 
 WINTER_MONTHS = (11, 12, 1, 2, 3)
@@ -217,6 +217,7 @@ class MonthPrice:
     kv: float              # weighted - simple
     ratio: float           # weighted / simple
     coverage: float        # osuus kuukauden tunneista, joille löytyi hinta
+    hours: float = 0.0     # tuntihintojen lukumäärä kuukauden tarkastellulla välillä
 
     @property
     def key(self) -> tuple[int, int]:
@@ -305,8 +306,9 @@ def month_prices(
         bucket["sum"] += reading.kwh * price
         bucket["priced_seconds"] += seconds
 
+    # kuukauden keskiarvo tuntihinnoista (vartitunnit keskiarvotetaan ensin tunneiksi)
     simple_means: dict[tuple[int, int], list[tuple[str, float]]] = {}
-    for (day, _hour, _minute), price in prices.items():
+    for (day, _hour), price in spot.hourly(prices).items():
         year, month = int(day[:4]), int(day[5:7])
         simple_means.setdefault((year, month), []).append((day, price))
 
@@ -332,11 +334,24 @@ def month_prices(
                 kv=weighted - simple,
                 ratio=weighted / simple if simple else 0.0,
                 coverage=coverage,
+                hours=float(len(values)),
             )
         )
     if not out:
         raise AnalysisError("valitulle jaksolle ei löytynyt sekä kulutusta että hintoja")
     return out
+
+
+def market_average(months: list[MonthPrice]) -> float:
+    """Pörssin keskihinta jaksolla: kaikkien tuntihintojen keskiarvo, ilman kulutuspainoja."""
+    hours = sum(m.hours for m in months)
+    return sum(m.simple * m.hours for m in months) / hours if hours else 0.0
+
+
+def seasonal_average(months: list[MonthPrice]) -> float:
+    """Kuukausikeskiarvot kulutuksella painotettuina (kausimuoto), c/kWh."""
+    kwh = sum(m.kwh for m in months)
+    return sum(m.simple * m.kwh for m in months) / kwh if kwh else 0.0
 
 
 def average_kulutusvaikutus(months: list[MonthPrice]) -> float:

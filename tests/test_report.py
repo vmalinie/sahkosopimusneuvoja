@@ -41,6 +41,8 @@ def test_run_returns_period_profile_and_offers(kahden_kuukauden_csv, kiinteat_hi
     assert tulos["kulutusvaikutus"]["c_kwh"] == pytest.approx(0.0)
     assert tulos["kulutusvaikutus"]["percent"] == pytest.approx(0.0)
     assert [m["month"] for m in tulos["kulutusvaikutus"]["months"]] == ["2025-01", "2025-02"]
+    assert tulos["market_average_c_kwh"] == pytest.approx(10.0)
+    assert tulos["seasonal_average_c_kwh"] == pytest.approx(10.0)
     assert tulos["spot_reference_c_kwh"] == pytest.approx(10.0)
 
     rivit = {o["name"]: o for o in tulos["offers"]}
@@ -172,6 +174,7 @@ def test_forward_offers_and_past_decisions_are_reported(
     assert [r["start"] for r in h["monthly"]] == ["2025-01"]
     assert h["monthly"][0]["months"] == 2
     assert sum(h["wins_monthly"].values()) == 1
-    assert tulos["own_average_c_kwh"] == pytest.approx(
-        tulos["spot_reference_c_kwh"] + tulos["kulutusvaikutus"]["c_kwh"]
+    assert tulos["spot_reference_c_kwh"] == pytest.approx(
+        tulos["seasonal_average_c_kwh"] + tulos["kulutusvaikutus"]["c_kwh"], abs=1e-3
     )
+    assert "own_average_c_kwh" not in tulos

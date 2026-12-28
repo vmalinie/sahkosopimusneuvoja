@@ -268,10 +268,9 @@ def run(
                 for m in months
             ],
         },
+        "market_average_c_kwh": round(analysis.market_average(months), 3),
+        "seasonal_average_c_kwh": round(analysis.seasonal_average(months), 3),
         "spot_reference_c_kwh": round(analysis.spot_reference(months), 3),
-        "own_average_c_kwh": round(
-            analysis.spot_reference(months) + analysis.average_kulutusvaikutus(months), 3
-        ),
         "forward": _forward_dict(forward_result),
         "forward_offers": _forward_offers_dict(off_forward, forward_offers.SIGMA, spot_margin),
         "history": _history_dict(past, _month_label(months[-1].key) if months else None),

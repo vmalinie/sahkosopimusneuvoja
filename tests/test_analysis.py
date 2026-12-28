@@ -118,6 +118,30 @@ def test_quarter_reading_pays_its_own_quarter():
     assert month.kv == pytest.approx(17.5 - 25.0)
 
 
+def test_month_prices_counts_hourly_prices():
+    prices = {
+        ("2025-01-02", 0, 0): 10.0,
+        ("2025-01-02", 0, 15): 20.0,
+        ("2025-01-02", 0, 30): 30.0,
+        ("2025-01-02", 0, 45): 40.0,
+    }
+    months = analysis.month_prices([reading(1, 22, 1.0)], prices, (2025, 1), (2025, 1))
+    assert months[0].hours == 1.0                    # neljä varttia = yksi tunti
+    assert months[0].simple == pytest.approx(25.0)
+
+
+def test_market_and_seasonal_average():
+    months = [
+        analysis.MonthPrice(2025, 1, 100.0, 9.0, 10.0, -1.0, 0.9, 1.0, 744.0),
+        analysis.MonthPrice(2025, 7, 300.0, 5.0, 4.0, 1.0, 1.25, 1.0, 744.0),
+    ]
+    assert analysis.market_average(months) == pytest.approx(7.0)            # (10 + 4) / 2
+    assert analysis.seasonal_average(months) == pytest.approx(5.5)          # (10*100 + 4*300) / 400
+    assert analysis.spot_reference(months) == pytest.approx(
+        analysis.seasonal_average(months) + analysis.average_kulutusvaikutus(months)
+    )
+
+
 def test_month_without_enough_price_coverage_is_dropped():
     prices = day_prices(lambda hour: 20.0)                      # hinnat vain 2.1.2025 paikalliselle päivälle
     readings = [reading(1, 22, 1.0), reading(20, 12, 1.0)]      # jälkimmäiselle ei hintaa

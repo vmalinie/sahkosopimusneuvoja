@@ -305,16 +305,27 @@ function kulutusprofiiliOsio(tulos) {
     "jakson kaikilta vuosilta.", "huom"));
 
   osio1.appendChild(solmu("p",
-    "Kulutusvaikutus koko ajanjaksolta, tunti tunnilta mitattuna:", "selite"));
-  const rivi = [
-    luku(tulos.spot_reference_c_kwh, 2) + " c/kWh",
-    luku(tulos.own_average_c_kwh, 2) + " c/kWh",
-    etumerkki(kv.c_kwh, 2) + " c/kWh",
-    etumerkki(kv.percent, 1) + " %",
-  ];
-  osio1.appendChild(taulukko(
-    ["Pörssin keskihinta", "Oma keskihinta", "Kulutusvaikutus", "Suhteellinen kulutusvaikutus"],
-    [rivi], "numerot"));
+    "Keskihinta koko ajanjaksolta, tunti tunnilta mitattuna:", "selite"));
+  const hinnat = taulukko(["", "c/kWh"], [
+    ["Pörssin keskihinta — ei painoja, ei ajoitusta", luku(tulos.market_average_c_kwh, 2) + " c/kWh"],
+    ["Kausimuoto — kulutuksesi kuukausittain",
+      etumerkki(tulos.seasonal_average_c_kwh - tulos.market_average_c_kwh, 2) + " c/kWh"],
+    ["Ajoitus kuukauden sisällä — kulutusvaikutus",
+      etumerkki(kv.c_kwh, 2) + " c/kWh (" + etumerkki(kv.percent, 1) + " %)"],
+  ], "numerot");
+  const omaRivi = document.createElement("tr");
+  omaRivi.appendChild(solmu("td", "Oma keskihinta"));
+  const omaArvo = document.createElement("td");
+  omaArvo.appendChild(solmu("strong", luku(tulos.spot_reference_c_kwh, 2) + " c/kWh"));
+  omaRivi.appendChild(omaArvo);
+  hinnat.querySelector("tbody").appendChild(omaRivi);
+  osio1.appendChild(hinnat);
+  osio1.appendChild(solmu("p",
+    "Pörssin keskihinta on jakson kaikkien tuntihintojen keskiarvo — sama luku, jonka " +
+    "pörssisähkön keskihinnaksi kerrotaan. Kausimuoto kertoo, paljonko kulutuksesi " +
+    "painottuminen talveen nostaa hintaa, ja ajoitus sen, paljonko kulutat vuorokauden " +
+    "keskihintaa halvempina tai kalliimpina tunteina. Kolme riviä yhteen laskettuna " +
+    "syntyy oma keskihintasi: se, mitä mitattu kulutuksesi todella maksoi.", "huom"));
   return osio1;
 }
 
