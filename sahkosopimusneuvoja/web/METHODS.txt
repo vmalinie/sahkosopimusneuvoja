@@ -92,7 +92,6 @@ Kuukauden k hinta (p_k = forward-hinta, r_k = suhteellinen kulutusvaikutus):
   pörssi   p_k x (1 + r_k) + marginaali
   hybridi  kiinteä hinta + p_k x r_k
   kiinteä  kiinteä hinta
-  kausi    talvella kiinteä hinta, muulloin p_k x (1 + r_k) + kesämarginaali
 
 Kulutusvaikutus lisätään siis c/kWh-määränä, ei prosenttiosuutena sopimuksen hinnasta.
 Tehollinen hinta = energian kulutuspainotettu keskihinta. Kustannus = energian hinta
@@ -101,17 +100,7 @@ Ero pörssiin = kustannus - samanpituisen pörssisopimuksen kustannus.
 Kannattavuusraja = se kulutuksella painotettu keskihintataso, jolla sopimuksen ja
 pörssisopimuksen kustannukset ovat yhtä suuret.
 
-7. HINTARISKI (SUOSITUKSEN HAJONTALUVUT)
-----------------------------------------
-
-Pörssisopimuksen toteutuva keskihinta arvotaan 40 000 kertaa lognormaalista
-jakaumasta, jonka keskiarvo on forward-käyrän mukainen ja jonka keskihajonta on
-sigma = 0,45 vuodessa (horisontin pituudella skaalattuna). Alaraja on 3,0 c/kWh.
-Jakauma säilyttää keskiarvon. Luvut: todennäköisyys, että sopimus voittaa pörssin;
-häviön mediaani ja 10 % kvantiili; paras 5 % ja huonoin 5 %. Satunnaisluvut ovat
-kiinteästi siemenellä 7, joten tulos on aina sama samalle aineistolle.
-
-8. SAMA PÄÄTÖS MENNEISYYSESSÄ
+7. SAMA PÄÄTÖS MENNEISYYSESSÄ
 -----------------------------
 
 Jokaiselle päätöshetkelle lasketaan, mitä kolme vaihtoehtoa olisi maksanut
@@ -124,7 +113,7 @@ vastaa Oomin tapaa hinnoitella Jousto 24 kk Kiinteä 24 kk:n alle.
 Rivit: neljännesvuosittain 36 kuukautta taakse 12 kuukauden taakse ja kuukausittain
 11 kuukautta taakse.
 
-9. RAJOITUKSET
+8. RAJOITUKSET
 --------------
 
 Luvut ovat arvioita, eivät sitoumuksia tai sijoitusneuvoja. Tarjousten hinnat ja
