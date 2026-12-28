@@ -23,7 +23,7 @@ from .config import from_month_index, month_index
 CONSUMPTION_CLASS = "L2"         # Energiaviraston luokka, jota vertailussa käytetään aina
 HYBRID_DISCOUNT = 0.8            # c/kWh, Oomi Jousto 24 kk vs Kiinteä 24 kk
 CONTRACT_TYPE = "2v määräaikainen"
-LOOKBACK_MAX = 48                # neljännesvuosittaisten rivien alku: 48 kk taakse
+LOOKBACK_MAX = 36                # neljännesvuosittaisten rivien alku: 36 kk taakse
 QUARTERLY_UNTIL = 12             # ... ja loppu: 12 kk taakse
 MONTHLY_FROM = 11                # kuukausittaisten rivien alku: 11 kk taakse
 MAX_MONTHS = 24

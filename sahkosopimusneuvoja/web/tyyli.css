@@ -73,3 +73,8 @@ table.kuukaudet th:first-child, table.kuukaudet td:first-child { text-align: lef
 ul.suositus, ul.perusmaksut { margin: 0 0 14px; padding-left: 20px; font-size: 16px;
   line-height: 1.55; }
 ul.suositus li, ul.perusmaksut li { margin-bottom: 8px; }
+
+/* --- oheismateriaali --- */
+ul.lahteet { margin: 0 0 14px; padding-left: 20px; font-size: 16px; line-height: 1.55; }
+ul.lahteet li { margin-bottom: 8px; }
+ul.lahteet a { color: var(--accent); }

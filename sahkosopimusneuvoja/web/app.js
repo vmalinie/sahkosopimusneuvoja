@@ -545,7 +545,7 @@ function menneisyysOsio(tulos) {
     "montako."));
 
   const lohkot = [
-    ["Neljännesvuosittain — 48 kuukautta taakse 12 kuukauden taakse", h.quarterly,
+    ["Neljännesvuosittain — 36 kuukautta taakse 12 kuukauden taakse", h.quarterly,
      h.wins_quarterly],
     ["Kuukausittain — " + (h.monthly.length ? h.monthly[0].start + " – " +
       h.monthly[h.monthly.length - 1].start : "—"), h.monthly, h.wins_monthly],
@@ -641,6 +641,42 @@ function suositusOsio(tulos) {
   return osio6;
 }
 
+// --- oheismateriaali ---------------------------------------------------------
+
+const LAHTEET = [
+  ["Kulutustietosi: Fingrid Datahub", "https://oma.datahub.fi/",
+    "oma.datahub.fi — Omat tiedot → Kulutustiedot, CSV-vienti"],
+  ["Spot-hinnat: Nord Pool day-ahead, Elering", "https://dashboard.elering.ee/et/nps-price",
+    "Suomen aluehinta, EUR/MWh"],
+  ["Futuurihinnat: Euronext", "https://live.euronext.com/en/products/commodities",
+    "järjestelmähinta NSB* + Suomen alue-ero HLB*"],
+  ["Sopimustarjoukset: Oomi", "https://oomi.fi/sahko/sahkosopimukset/",
+    "hinnat, perusmaksut ja kampanjat"],
+  ["Määräaikaisten hintahistoria: Energiavirasto", "https://energiavirasto.fi/sahkon-hintatilastot",
+    "2 vuoden kiinteät hinnat, kulutusluokka L2"],
+];
+
+function oheismateriaaliOsio() {
+  const materiaali = osio("Oheismateriaali");
+  const lista = document.createElement("ul");
+  lista.className = "lahteet";
+  const lisaa = (nimi, osoite, selite) => {
+    const li = document.createElement("li");
+    const linkki = solmu("a", nimi);
+    linkki.href = osoite;
+    linkki.target = "_blank";
+    linkki.rel = "noopener noreferrer";
+    li.appendChild(linkki);
+    li.appendChild(document.createTextNode(" — " + selite));
+    lista.appendChild(li);
+  };
+  LAHTEET.forEach(([nimi, osoite, selite]) => lisaa(nimi, osoite, selite));
+  lisaa("Laskentamenetelmät (METHODS.txt)", "METHODS.txt",
+    "miten luvut lasketaan, vaihe vaiheelta");
+  materiaali.appendChild(lista);
+  return materiaali;
+}
+
 // --- koko tulos ---------------------------------------------------------------
 
 function piirra(tulos) {
@@ -679,6 +715,7 @@ function piirra(tulos) {
       "Saadaksesi arvion tulevista hinnoista sekä sopimussuosituksen, tarvitset " +
       "vähintään 12 kk kulutustietoja.", "huom"));
     box.appendChild(lyhyt);
+    box.appendChild(oheismateriaaliOsio());
     return;
   }
 
@@ -701,6 +738,7 @@ function piirra(tulos) {
   box.appendChild(tarjouksetOsio(tulos));
   box.appendChild(menneisyysOsio(tulos));
   box.appendChild(suositusOsio(tulos));
+  box.appendChild(oheismateriaaliOsio());
 }
 
 // --- tapahtumat -------------------------------------------------------------

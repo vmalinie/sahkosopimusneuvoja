@@ -41,6 +41,10 @@ def test_static_files_are_served(palvelin):
     assert koodi == 200 and "javascript" in tyyppi
     assert b"/analyysi" in data
 
+    koodi, tyyppi, data = pyynto(palvelin, "GET", "/METHODS.txt")
+    assert koodi == 200 and "text/plain" in tyyppi
+    assert b"LASKENTAMENETELM" in data
+
 
 def test_missing_file_and_traversal_return_404(palvelin):
     assert pyynto(palvelin, "GET", "/puuttuu.html")[0] == 404

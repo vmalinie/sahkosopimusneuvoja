@@ -69,7 +69,7 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   todennäköisyys voittaa pörssi, mediaani- ja häntätappiot, paras 5 %
 - `history.py`: sama päätös menneisyydessä — päätöshetken 2 vuoden kiinteä hinta
   Energiaviraston hintatilastosta aina kulutusluokassa L2, neljännesvuosittain
-  48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh;
+  36 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh;
   `best` on hybridin paras voitto (None jos hybridi ei voittanut kertaakaan),
   `worst` suurin tappio
 - Käyttöliittymä: yhteenveto (keskimääräinen vuosi taulukon kuukausikeskiarvoista ja

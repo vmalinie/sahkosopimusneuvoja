@@ -1,0 +1,132 @@
+SÄHKÖSOPIMUSNEUVOJA — LASKENTAMENETELMÄT
+=========================================
+
+Tämä tiedosto kuvaa, mistä tiedot tulevat ja miten luvut lasketaan. Kaikki laskenta
+tapahtuu omalla koneella; kulutustiedostoa ei lähetetä mihinkään.
+
+1. TIETOLÄHTEET
+---------------
+
+Kulutus
+  Oma mittarointi Fingrid Datahubista (oma.datahub.fi) CSV-vientinä. Tiedostossa on
+  aikaleima, kulutus (kWh) ja laatu; vain hyväksytyt lukemat lasketaan. Mittausväli
+  voi olla 60 tai 15 minuuttia, ja jakson aikana voi olla molempia.
+
+Spot-hinnat (pörssisähkö)
+  Nord Poolin day-ahead -hinnat Suomen alueelta Eleringin julkisen API:n kautta
+  (https://dashboard.elering.ee/api/nps/price). Arvot tallennetaan verottomina
+  EUR/MWh:na ja muunnetaan verollisiksi c/kWh:ksi luettaessa. 1.10.2025 alkaen
+  hinnat ovat varttitunteja; sitä ennen tunteja.
+
+Futuurihinnat
+  Euronextin selvityshinnat päivittäin. Suomen aluehinta = järjestelmähinta
+  (NSBM kuukausi, NSBQ vuosineljännes, NSBY vuosi) + Suomen alue-ero EPAD
+  (HLBM, HLBQ, HLBY). Hinnat ovat verottomia EUR/MWh:na ja muunnetaan samalla
+  tavalla kuin spot-hinnat. Selvityspäivä on viimeisin päivä, jolta hinta saatiin.
+
+Sopimustarjoukset
+  Oomin sivu https://oomi.fi/sahko/sahkosopimukset/ (hinnat, perusmaksut ja
+  kampanjat). 12 kuukauden määräaikaiset ja Oomi Vakaa jätetään vertailun
+  ulkopuolelle.
+
+Määräaikaisten sopimusten hintahistoria
+  Energiaviraston sähkön hintatilastot (https://energiavirasto.fi/sahkon-hintatilastot),
+  2 vuoden määräaikaisten sopimusten keskihinnat kuukausittain. Käytetään aina
+  kulutusluokkaa L2 (10 000-20 000 kWh/vuosi).
+
+2. ARVONLISÄVERO
+----------------
+
+Hinta muunnetaan c/kWh:ksi sen paikallisen kalenteripäivän arvonlisäverokannalla,
+jolle hinta osuu: 10 % (1.1.-31.8.), 24 % (1.9.2024-31.12.2024) ja 25,5 %
+(1.9.2025 alkaen). Paikallinen aika on UTC+2 (ei kesäaikaa) kuukausisummia,
+arvonlisäverorajoja ja spot-tuntien yhdistämistä varten. Tuntijakauman pylväät
+lasketaan Suomen oikealla kellonajalla (Europe/Helsinki, kesäaika mukana).
+
+3. KULUTUSPROFIILI
+------------------
+
+Kuukausiosuus = kuukauden keskikulutus / keskimääräisen vuoden kulutus.
+Keskimääräinen vuosi = jakson 12 kuukausikeskiarvon summa.
+Tuntijakauma = keskimääräinen kWh tunnissa kullekin vuorokauden tunnille:
+kuukauden kaikki lukemat jaetaan sen tunnin havaittujen tuntien määrällä.
+
+4. KULUTUSVAIKUTUS
+------------------
+
+Kuukaudelle lasketaan kaksi hintaa:
+  oma keskihinta     = kulutuksella painotettu keskiarvo kuukauden tunneittaisista
+                       hinnoista (kussakin tunnissa kulutettu kWh x hinta)
+  kuukauden keskiarvo = kuukauden kaikkien tuntihintojen yksinkertainen keskiarvo
+  kulutusvaikutus kv = oma keskihinta - kuukauden keskiarvo   (c/kWh)
+
+Kuukausi jätetään pois, jos sen tunneista on hintoja alle 50 %:lle.
+Koko jakson luvut:
+  Pörssin keskihinta = kaikkien tuntihintojen keskiarvo ilman painoja
+  Kausimuoto         = kuukausikeskiarvot kulutuksella painotettuna
+                       - pörssin keskihinta
+  Ajoitus             = oma keskihinta - kausimuotoinen keskihinta (= kv)
+  Oma keskihinta      = pörssin keskihinta + kausimuoto + ajoitus
+
+5. FUTUURIHORISONTTI
+--------------------
+
+Horisontti on 24 kuukautta kulutusjakson jälkeen. Käyrä rakennetaan lähimmistä
+kuukausisopimuksista (vähintään 3), sitten vuosineljänneksistä ja lopuksi
+vuosisopimuksista. Vuosineljänneksen hinta on sama sen kolmella kuukaudella.
+Vuosisopimus on vuosikeskiarvo, joten se jaetaan kuukausille edellisen 12 kuukauden
+kausimuodolla ja skaalataan niin, että kuukausien keskiarvo on kaupiteltu vuosihinta.
+
+Suhteellinen kulutusvaikutus r_k kuukaudelle k = mitattujen saman kalenterikuukauden
+(oma keskihinta / kuukauden keskiarvo - 1) keskiarvo.
+Horisontin luvut:
+  markkinan keskihinta = kuukausihintojen keskiarvo ilman painoja
+  kausimuoto           = kulutuksella painotettu keskihinta - markkinan keskihinta
+  ajoitus              = summa(kWh_k x hinta_k x r_k) / summa(kWh_k)
+  keskihinta kulutukselle = kulutuksella painotettu hinta x (1 + r_k) -laskettuna
+
+6. TARJOUSTEN HINNOITTELU
+-------------------------
+
+Kuukauden k hinta (p_k = forward-hinta, r_k = suhteellinen kulutusvaikutus):
+  pörssi   p_k x (1 + r_k) + marginaali
+  hybridi  kiinteä hinta + p_k x r_k
+  kiinteä  kiinteä hinta
+  kausi    talvella kiinteä hinta, muulloin p_k x (1 + r_k) + kesämarginaali
+
+Kulutusvaikutus lisätään siis c/kWh-määränä, ei prosenttiosuutena sopimuksen hinnasta.
+Tehollinen hinta = energian kulutuspainotettu keskihinta. Kustannus = energian hinta
+x kulutus + perusmaksut (kampanjan ilmaiset kuukaudet huomioiden).
+Ero pörssiin = kustannus - samanpituisen pörssisopimuksen kustannus.
+Kannattavuusraja = se kulutuksella painotettu keskihintataso, jolla sopimuksen ja
+pörssisopimuksen kustannukset ovat yhtä suuret.
+
+7. HINTARISKI (SUOSITUKSEN HAJONTALUVUT)
+----------------------------------------
+
+Pörssisopimuksen toteutuva keskihinta arvotaan 40 000 kertaa lognormaalista
+jakaumasta, jonka keskiarvo on forward-käyrän mukainen ja jonka keskihajonta on
+sigma = 0,45 vuodessa (horisontin pituudella skaalattuna). Alaraja on 3,0 c/kWh.
+Jakauma säilyttää keskiarvon. Luvut: todennäköisyys, että sopimus voittaa pörssin;
+häviön mediaani ja 10 % kvantiili; paras 5 % ja huonoin 5 %. Satunnaisluvut ovat
+kiinteästi siemenellä 7, joten tulos on aina sama samalle aineistolle.
+
+8. SAMA PÄÄTÖS MENNEISYYSESSÄ
+-----------------------------
+
+Jokaiselle päätöshetkelle lasketaan, mitä kolme vaihtoehtoa olisi maksanut
+sitä seuranneina kuukausina (enintään 24 kk):
+  pörssi   kuukauden toteutunut keskihinta + marginaali + toteutunut kv
+  hybridi  päätöshetken 2 vuoden kiinteä hinta (L2) - 0,8 c/kWh + toteutunut kv
+  kiinteä  päätöshetken 2 vuoden kiinteä hinta (L2)
+Perusmaksuja ei lasketa, koska ne ovat kaikilla samansuuruiset. Alennus 0,8 c/kWh
+vastaa Oomin tapaa hinnoitella Jousto 24 kk Kiinteä 24 kk:n alle.
+Rivit: neljännesvuosittain 36 kuukautta taakse 12 kuukauden taakse ja kuukausittain
+11 kuukautta taakse.
+
+9. RAJOITUKSET
+--------------
+
+Luvut ovat arvioita, eivät sitoumuksia tai sijoitusneuvoja. Tarjousten hinnat ja
+perusmaksut ovat hakupäivän tilanne. Futuurihinnat ovat selvityspäivän hintoja ja
+spot-hinnat toteutuneita hintoja. Kulutusoletus on oma mitattu kulutus.
