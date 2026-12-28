@@ -265,8 +265,8 @@ function kayraKuvaaja(f, viitteet) {
   });
 
   return kuvaajakortti(
-    "Käyrä, jota kulutuksesi hinnoitellaan vasten",
-    "viiva on markkinahinta; harmaat pylväät oma kulutuksesi",
+    "Käyrä, jota vasten kulutuksesi hinnoitellaan",
+    null,
     piirto,
     "viiva: kuukauden forward-hinta, c/kWh sis. ALV · pylväät: keskikulutuksesi kuukaudessa"
   );
@@ -351,26 +351,7 @@ function forwardOsio(f) {
   const osio3 = osio("3. Mitä futuurimarkkina tarkoittaa kulutuksellesi");
   osio3.appendChild(solmu("p",
     "Futuurikäyrä on markkinan hinta tälle hetkelle: selvityspäivä " + f.as_of +
-    ". Käyrä kattaa " + f.months + " kuukautta (" + f.start + " – " + f.end +
-    "). Näin luku lasketaan:"));
-
-  const askeleet = document.createElement("ol");
-  askeleet.className = "askeleet";
-  [
-    "Jokaiselle horisontin kuukaudelle otetaan sen kuukauden forward-hinta. " +
-      "Euronext noteeraa lähimmät kuukaudet erikseen, sitten vuosineljännekset ja " +
-      "vuodet; vuosineljänneksen hinta on sama kaikilla sen kolmella kuukaudella ja " +
-      "vuosisopimuksen vuosikeskiarvo on jaettu kuukausille edellisen 12 kuukauden " +
-      "kausimuodolla.",
-    "Hinta kerrotaan sinun keskikulutuksellasi kyseisessä kalenterikuukaudessa " +
-      "(kWh/kk) — ja lisäksi kyseisen kalenterikuukauden suhteellisella " +
-      "kulutusvaikutuksella (1 + kv), joka on laskettu kohdasta 2: esimerkiksi tammikuu " +
-      "kertoo, kuinka paljon tammikuun hinta laskee tai nousee, kun kulutus painottuu " +
-      "tammikuun halpoihin tai kalliisiin tunteihin.",
-    "Summa jaetaan horisontin kulutuksella. Tulos on keskihinta, jonka markkina pyytää " +
-      "juuri sinun kulutuksestasi ennen myyjän marginaalia.",
-  ].forEach((teksti) => askeleet.appendChild(solmu("li", teksti)));
-  osio3.appendChild(askeleet);
+    ". Käyrä kattaa " + f.months + " kuukautta (" + f.start + " – " + f.end + ")."));
 
   const rivit = [
     ["Markkinan keskihinta — ei painoja, ei ajoitusta", luku(f.unweighted, 2) + " c/kWh"],
@@ -402,11 +383,6 @@ function forwardOsio(f) {
         ? " Ajoituksesi kuukauden sisällä nostaa hintaa " + luku(f.timing, 2) +
           " c/kWh, koska kulutat kuukauden keskimääräistä kalliimpina tunteina."
         : " Ajoituksesi kuukauden sisällä on lähellä keskimääräistä.")));
-  osio3.appendChild(solmu("p",
-    "Pörssisopimuksessa tähän lisätään myyjän marginaali (c/kWh) ja perusmaksu; " +
-    "kiinteähintaisessa sopimuksessa kulutusvaikutus ei ole mukana lainkaan, koska hinta " +
-    "on kiinteä.", "huom"));
-
   const tiedot = document.createElement("details");
   tiedot.appendChild(solmu("summary", "Näytä kuukausikohtaiset luvut (" + f.months + " kuukautta)"));
   const rivit2 = f.rows.map((r) => [
@@ -422,13 +398,6 @@ function forwardOsio(f) {
      "Hinta ajoituksella"], rivit2, "numerot"));
   osio3.appendChild(tiedot);
 
-  const havainnot = Object.values(f.observations);
-  osio3.appendChild(solmu("p",
-    "Suhteellinen kulutusvaikutus on laskettu " + Math.min(...havainnot) + "–" +
-    Math.max(...havainnot) + " mitatusta kuukaudesta kutakin kalenterikuukautta kohti. " +
-    "Vuosisopimusten hinnat on jaettu kuukausille edellisen vuoden kausimuodolla, koska " +
-    "vuosihinta on vuosikeskiarvo; vuosineljännessopimuksen hinta on sama neljänneksen " +
-    "kaikilla kuukausilla.", "huom"));
   return osio3;
 }
 
@@ -487,10 +456,7 @@ function tarjouksetOsio(tulos) {
   osio4.appendChild(solmu("p",
     "Tehollinen hinta sisältää kulutusvaikutuksen (1 + kv) ja pörssisopimuksessa " +
     "marginaalin; kiinteässä hinnassa kulutusvaikutusta ei ole. Kustannus sisältää " +
-    "perusmaksut kampanja huomioiden. Ero pörssiin vertaa samanpituiseen jaksoon " +
-    "pörssisopimuksella. Kohdan 6 hajontaluvuissa pörssihinnan vuosivaihteluksi " +
-    "oletetaan σ = " + luku(fo.sigma, 2) + " eli noin " +
-    luku(fo.sigma * 100, 0) + " % vuodessa.", "huom"));
+    "perusmaksut kampanja huomioiden.", "huom"));
   return osio4;
 }
 
