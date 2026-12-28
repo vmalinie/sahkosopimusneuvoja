@@ -38,9 +38,15 @@ Määräaikaisten sopimusten hintahistoria
 ----------------
 
 Hinta muunnetaan c/kWh:ksi sen paikallisen kalenteripäivän arvonlisäverokannalla,
-jolle hinta osuu: 10 % (1.1.-31.8.), 24 % (1.9.2024-31.12.2024) ja 25,5 %
-(1.9.2025 alkaen). Paikallinen aika on UTC+2 (ei kesäaikaa) kuukausisummia,
-arvonlisäverorajoja ja spot-tuntien yhdistämistä varten. Tuntijakauman pylväät
+jolle hinta osuu:
+  10 %    1.12.2022-30.4.2023 (väliaikainen alennus sähkön myynnille)
+  24 %    muulloin ennen 1.9.2024
+  25,5 %  1.9.2024 alkaen
+10 %:n kausi koskee vain aineistoa, joka ulottuu joulukuuhun 2022 tai alkuvuoteen
+2023:een; oletusjakso 2024-01 alkaen käyttää aina 24 %:n tai 25,5 %:n kantaa.
+
+Paikallinen aika on UTC+2 (ei kesäaikaa) kuukausisummia, arvonlisäverorajoja ja
+spot-tuntien yhdistämistä varten. Tuntijakauman pylväät
 lasketaan Suomen oikealla kellonajalla (Europe/Helsinki, kesäaika mukana).
 
 3. KULUTUSPROFIILI
