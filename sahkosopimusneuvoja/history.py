@@ -8,7 +8,7 @@ sopimus olisivat maksaneet sitä seuranneina kuukausina:
     kiinteä  päätöshetken 2 vuoden kiinteä hinta
 
 Kiinteä hinta on Energiaviraston hintatilaston 2 vuoden määräaikaisten sopimusten
-keskihinta kulutusluokassa, joka lähinnä vastaa käyttäjän vuosikulutusta. Hybridin
+keskihinta kulutusluokassa L2 (10 000-20 000 kWh/vuosi), jota käytetään aina. Hybridin
 alennus 0,8 c/kWh on Oomin tapa hinnoitella Jousto 24 kk Kiinteä 24 kk:n alle.
 Perusmaksuja ei lasketa (ne ovat kaikilla samansuuruiset).
 """
@@ -19,8 +19,8 @@ from dataclasses import dataclass
 
 from .analysis import MonthPrice
 from .config import from_month_index, month_index
-from .sources.fixed_offers import CLASS_CONSUMPTION_KWH
 
+CONSUMPTION_CLASS = "L2"         # Energiaviraston luokka, jota vertailussa käytetään aina
 HYBRID_DISCOUNT = 0.8            # c/kWh, Oomi Jousto 24 kk vs Kiinteä 24 kk
 CONTRACT_TYPE = "2v määräaikainen"
 LOOKBACK_MAX = 48                # neljännesvuosittaisten rivien alku: 48 kk taakse
@@ -49,11 +49,6 @@ class VintageRow:
     def hybrid_gain(self) -> float:
         """Hybridin etu pörssiin nähden: positiivinen = hybridi halvempi."""
         return self.spot_eur - self.hybrid_eur
-
-
-def class_for(annual_kwh: float) -> str:
-    """Lähin Energiaviraston kulutusluokka vuosikulutukselle."""
-    return min(CLASS_CONSUMPTION_KWH, key=lambda name: abs(CLASS_CONSUMPTION_KWH[name] - annual_kwh))
 
 
 def fixed_price_at(
@@ -101,14 +96,13 @@ def _row(
 def vintages(
     months: list[MonthPrice],
     history: dict[str, dict[tuple[str, str], float]],
-    annual_kwh: float,
     spot_margin: float,
     kv_fallback,
 ) -> dict:
     """Laske neljännesvuosittaiset ja kuukausittaiset päätöshetket."""
     if not months:
         return {"quarterly": [], "monthly": [], "class": None}
-    klass = class_for(annual_kwh)
+    klass = CONSUMPTION_CLASS
     months_by_key = {month.key: month for month in months}
     order = sorted(months_by_key)
     last = order[-1]

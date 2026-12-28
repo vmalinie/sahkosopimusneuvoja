@@ -53,26 +53,31 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   mitattujen tammikuiden keskiarvo) ja kolmiosainen hajotelma 24 kk horisontille:
   `A` markkinan keskihinta, `W` kausimuodolla painotettu, `W_t` ajoituksella painotettu
   (`W − A` = kausimuoto, `W_t − W` = ajoitus kuukauden sisällä)
-- Käyttöliittymä: §1 kausiluonne (kulutetuin kuukausi, talvi/kesäosuudet, mittausvälin
-  vaihdos), tuntijakauman pylväskaavio, §3 futuurihajotelma, kuvaaja (forward-viiva ja
-  oman kulutuksen pylväät) ja avattava kuukausitaulukko
+- Käyttöliittymä: §1 hintojen neljä riviä (pörssin keskihinta, kausimuoto, ajoitus,
+  oma keskihinta), tuntijakauman pylväskaavio, §3 futuurihajotelma, kuvaaja
+  (forward-viiva ja oman kulutuksen pylväät) ja avattava kuukausitaulukko
 
 **Vaihe 5 — tarjoukset futuurihinnalla ja suositus (valmis).**
 - `forward_offers.py`: jokainen Oomi-tarjous hinnoitellaan samalle horisontille kuin
-  futuurikäyrä (pörssi = (hinta + marginaali) × (1 + kv), hybridi = hinta × (1 + kv),
-  kiinteä = hinta, kausi = talvella kiinteä ja muulloin pörssi kesämarginaalilla) sekä
+  futuurikäyrä (pörssi = hinta × (1 + kv) + marginaali, hybridi = hinta + hinta × kv,
+  kiinteä = hinta, kausi = talvella kiinteä ja muulloin pörssi kesämarginaalilla;
+  kulutusvaikutus lisätään euroina, ei kerrota sopimuksen hintaa) sekä
   perusmaksut kampanja huomioiden; `vs_spot_eur` vertaa samanpituiseen pörssijaksoon
-- `recommend()`: hintariskin hajotelma 10 000 satunnaisella hintapolulla
-  (keskiarvon säilyttävä lognormaali, σ = 0,45/vuosi, lattia 3,0 c/kWh):
+- `recommend()`: hintariskin hajotelma 40 000 satunnaisella hintapolulla
+  (keskiarvon säilyttävä lognormaali, σ = 0,45/vuosi eli n. 45 %:n keskihajonta
+  pörssihinnan vuositasolle, lattia 3,0 c/kWh):
   todennäköisyys voittaa pörssi, mediaani- ja häntätappiot, paras 5 %
 - `history.py`: sama päätös menneisyydessä — päätöshetken 2 vuoden kiinteä hinta
-  Energiavaraston hintatilastosta lähimmässä kulutusluokassa, neljännesvuosittain
-  48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh
+  Energiaviraston hintatilastosta aina kulutusluokassa L2, neljännesvuosittain
+  48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh;
+  `best` on hybridin paras voitto (None jos hybridi ei voittanut kertaakaan),
+  `worst` suurin tappio
 - Käyttöliittymä: yhteenveto (keskimääräinen vuosi taulukon kuukausikeskiarvoista ja
-  mittausvälin vaihdos 60 -> 15 min), valkoiset kuvaajakortit (tuntijakauma Suomen
-  oikealla kellonajalla kesäaika mukaan lukien, forward-käyrä ja oma kulutus),
-  §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §5 menneet päätökset,
-  §6 suositus lukuineen
+  mittausvälin vaihdos 60 -> 15 min; `notes`-huomautuksia ei tulosteta), valkoiset
+  kuvaajakortit (tuntijakauma Suomen oikealla kellonajalla kesäaika mukaan lukien,
+  forward-käyrä ja oma kulutus), §2 kulutusvaikutus kuukausittain sekä c/kWh että
+  prosentteina, §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §5 menneet
+  päätökset, §6 suositus lukuineen
 
 **Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
 - `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen
@@ -86,7 +91,8 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   = pörssin tuntihintojen keskiarvo ilman painoja, `seasonal_average_c_kwh`
   = kuukausikeskiarvot kulutuspainoin, `spot_reference_c_kwh` = toteutunut
   kulutuspainotettu keskihinta, `offers`, `notes`); oma keskihinta =
-  kausimuoto + kulutusvaikutus
+  kausimuoto + kulutusvaikutus; futuurikäyrän huomautus kertoo sekä haun että
+  selvityspäivän
 - Käyttöliittymä: `POST /analyysi` (paikallinen palvelin) ja tuloksen piirto
   (`app.js`): yhteenveto, kulutusprofiili kWh-palkkeineen, kuukausikohtainen
   kulutusvaikutus avattavassa taulukossa, sopimukset halvin ensin

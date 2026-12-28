@@ -1,12 +1,13 @@
 """Tarjoukset hinnoiteltuna futuurikäyrälle (§4) ja suositus (§7).
 
 Energian hinta kuukaudelle k, kun kuukauden forward-hinta on p_k ja kulutuksen
-suhteellinen ajoituskerroin r_k (kuten §3:ssa):
+suhteellinen ajoituskerroin r_k (kuten §3:ssa). Kulutusvaikutus on euroina
+p_k x r_k, joten se lisätään sellaisenaan, ei kerrota sopimuksen hintaa:
 
-    pörssi     (p_k + marginaali) x (1 + r_k)
-    hybridi    kiinteä hinta      x (1 + r_k)
+    pörssi     p_k x (1 + r_k) + marginaali
+    hybridi    kiinteä hinta + p_k x r_k
     kiinteä    kiinteä hinta                    (ei kulutusvaikutusta)
-    kausi      talvella kiinteä hinta, muuten (p_k + kesämarginaali) x (1 + r_k)
+    kausi      talvella kiinteä hinta, muuten p_k x (1 + r_k) + kesämarginaali
 
 Suosituksen hajontaluvut tulevat Monte Carlosta: pörssisopimuksen toteutuva keskihinta
 arvotaan lognormaalista jakaumasta, jonka keskiarvo on forward-käyrän mukainen ja jonka
@@ -57,17 +58,16 @@ def term_months(offer: Offer, horizon: int = HORIZON_MONTHS) -> int:
 
 def month_price(offer: Offer, row) -> float | None:
     """Sopimuksen energian hinta yhdelle horisontin kuukaudelle (c/kWh)."""
-    factor = 1.0 + row.relative
     if offer.kind == oomi.KIND_SPOT:
-        return (row.price + offer.price) * factor
+        return row.price * (1.0 + row.relative) + offer.price
     if offer.kind == oomi.KIND_HYBRID:
-        return offer.price * factor
+        return offer.price + row.price * row.relative
     if offer.kind == oomi.KIND_FIXED:
         return offer.price
     if offer.kind == oomi.KIND_SEASONAL:
         if row.month in analysis.WINTER_MONTHS:
             return offer.price
-        return (row.price + (offer.summer_margin or 0.0)) * factor
+        return row.price * (1.0 + row.relative) + (offer.summer_margin or 0.0)
     return None
 
 
@@ -94,7 +94,7 @@ def _break_even(total_eur: float, months: int, spot_fees: float, margin: float,
     def spot_total(level: float) -> float:
         scale = level / base
         energy = _energy(
-            [(row.kwh, (row.price * scale + margin) * (1.0 + row.relative)) for row in rows]
+            [(row.kwh, row.price * scale * (1.0 + row.relative) + margin) for row in rows]
         )
         return energy * kwh / 100.0 + spot_fees
 

@@ -263,5 +263,8 @@ def ensure_curve(today: dt.date | None = None) -> tuple[ForwardCurve, str | None
     latest = latest_cache()
     if latest is not None:
         day = dt.date.fromisoformat(latest.stem.rsplit("_", 1)[-1])
-        return fetch_curve(day), f"futuurikäyrä on välimuistista päivältä {day.isoformat()}"
+        curve = fetch_curve(day)
+        note = (f"futuurikäyrä on välimuistista (haettu {day.isoformat()}), "
+                f"selvityspäivä {curve.as_of.isoformat()}")
+        return curve, note
     return fetch_curve(today), None

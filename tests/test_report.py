@@ -148,7 +148,7 @@ def test_forward_offers_and_past_decisions_are_reported(
 
     monkeypatch.setattr(
         fixed_offers, "load_history",
-        lambda: {"2025-01": {("2v määräaikainen", "K1"): 9.0}},
+        lambda: {"2025-01": {("2v määräaikainen", "L2"): 9.0}},
     )
     offers = [
         Offer("Pörssi", "spot", 0.50, "c/kWh", base_fee=4.0, fetched=None),
@@ -169,7 +169,7 @@ def test_forward_offers_and_past_decisions_are_reported(
     assert kiintea["risk"]["worst5"] <= kiintea["risk"]["bad"] <= kiintea["risk"]["median"]
 
     h = tulos["history"]
-    assert h["class"] == "K1"
+    assert h["class"] == "L2"
     assert h["spot_end"] == "2025-02"
     assert [r["start"] for r in h["monthly"]] == ["2025-01"]
     assert h["monthly"][0]["months"] == 2

@@ -115,7 +115,8 @@ def _history_dict(result: dict, spot_end: str | None) -> dict:
             counts[row.winner] += 1
         return counts
 
-    best = max(rows, key=lambda row: row.hybrid_gain) if rows else None
+    wins_hybrid = [row for row in rows if row.winner == "hybrid"]
+    best = max(wins_hybrid, key=lambda row: row.hybrid_gain) if wins_hybrid else None
     worst = min(rows, key=lambda row: row.hybrid_gain) if rows else None
     return {
         "class": result["class"],
@@ -126,10 +127,11 @@ def _history_dict(result: dict, spot_end: str | None) -> dict:
         "wins_quarterly": wins(result["quarterly"]),
         "wins_monthly": wins(result["monthly"]),
         "best": (
-            {"start": best.start, "gain": round(abs(best.hybrid_gain), 0)} if best else None
+            {"start": best.start, "gain": round(best.hybrid_gain, 0)} if best else None
         ),
         "worst": (
-            {"start": worst.start, "gain": round(abs(worst.hybrid_gain), 0)} if worst else None
+            {"start": worst.start, "gain": round(abs(worst.hybrid_gain), 0)}
+            if worst and worst.hybrid_gain < 0 else None
         ),
     }
 
@@ -210,7 +212,7 @@ def run(
     try:
         fixed_history = fixed_offers.load_history()
         past = history.vintages(
-            months, fixed_history, prof.annual_kwh, spot_margin,
+            months, fixed_history, spot_margin,
             lambda price: (timing - 1.0) * price,
         )
     except fixed_offers.HistoryError as exc:

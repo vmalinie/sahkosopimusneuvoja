@@ -296,13 +296,6 @@ function kulutusprofiiliOsio(tulos) {
 
   osio1.appendChild(kuukausitaulukko(prof));
   osio1.appendChild(tuntiKuvaaja(prof.hourly));
-  osio1.appendChild(solmu("p",
-    "Kausiluonne on " + prof.style + ": kulutetuin kuukausi on " +
-    KUUKAUDET[prof.peak_month - 1] + " (" + prosentti(prof.peak_share) +
-    ", tasainen vuosi olisi 8,3 %). Marras–maaliskuu " + prosentti(prof.winter_share) +
-    ", touko–syyskuu " + prosentti(prof.summer_share) + ". Osuus kertoo, kuinka suuri osa " +
-    "keskimääräisestä vuodesta osuu kuukaudelle; keskikulutus on saman kuukauden keskiarvo " +
-    "jakson kaikilta vuosilta.", "huom"));
 
   osio1.appendChild(solmu("p",
     "Keskihinta koko ajanjaksolta, tunti tunnilta mitattuna:", "selite"));
@@ -321,8 +314,8 @@ function kulutusprofiiliOsio(tulos) {
   hinnat.querySelector("tbody").appendChild(omaRivi);
   osio1.appendChild(hinnat);
   osio1.appendChild(solmu("p",
-    "Pörssin keskihinta on jakson kaikkien tuntihintojen keskiarvo — sama luku, jonka " +
-    "pörssisähkön keskihinnaksi kerrotaan. Kausimuoto kertoo, paljonko kulutuksesi " +
+    "Pörssin keskihinta on jakson kaikkien tuntihintojen keskiarvo. " +
+    "Kausimuoto kertoo, paljonko kulutuksesi " +
     "painottuminen talveen nostaa hintaa, ja ajoitus sen, paljonko kulutat vuorokauden " +
     "keskihintaa halvempina tai kalliimpina tunteina. Kolme riviä yhteen laskettuna " +
     "syntyy oma keskihintasi: se, mitä mitattu kulutuksesi todella maksoi.", "huom"));
@@ -342,16 +335,13 @@ function kulutusvaikutusOsio(tulos) {
     luku(m.kwh, 0) + " kWh",
     luku(m.weighted, 2) + " c/kWh",
     luku(m.simple, 2) + " c/kWh",
-    etumerkki(m.kv, 2) + " c/kWh",
+    etumerkki(m.kv, 2) + " c/kWh (" +
+      etumerkki(m.simple ? 100 * m.kv / m.simple : 0, 1) + " %)",
   ]);
   yksityiskohdat.appendChild(taulukko(
     ["Kuukausi", "Kulutus", "Oma keskihinta", "Kuukauden keskiarvo", "Kulutusvaikutus"],
     rivit, "numerot"));
   osio2.appendChild(yksityiskohdat);
-  osio2.appendChild(solmu("p",
-    "Kuukauden keskiarvo on kuukauden kaikkien tuntihintojen yksinkertainen keskiarvo; " +
-    "oma keskihinta on se, mitä mitattu kulutuksesi todella maksoi niillä hinnoilla. " +
-    "Ero on kulutusvaikutus.", "huom"));
   return osio2;
 }
 
@@ -477,10 +467,11 @@ function tarjouksetOsio(tulos) {
      "Ero pörssiin"], rivit, "numerot"));
 
   if (fo.breakeven) {
-    const p = solmu("p", "Kiinteähintaiset sopimukset voittavat pörssin, kun keskimääräinen " +
-      "pörssihinta ylittää ");
+    const p = solmu("p", fo.breakeven.offer + " voittaa pörssin, kun kulutuksellasi " +
+      "painotettu keskihinta (kohta 3, nyt " + luku(tulos.forward.weighted, 2) +
+      " c/kWh) ylittää ");
     p.appendChild(solmu("strong", luku(fo.breakeven.price, 2) + " c/kWh"));
-    p.appendChild(document.createTextNode(" (" + fo.breakeven.offer + ")."));
+    p.appendChild(document.createTextNode("."));
     osio4.appendChild(p);
   }
 
@@ -506,8 +497,9 @@ function tarjouksetOsio(tulos) {
     "Tehollinen hinta sisältää kulutusvaikutuksen (1 + kv) ja pörssisopimuksessa " +
     "marginaalin; kiinteässä hinnassa kulutusvaikutusta ei ole. Kustannus sisältää " +
     "perusmaksut kampanja huomioiden. Ero pörssiin vertaa samanpituiseen jaksoon " +
-    "pörssisopimuksella. Hajontalukuihin (kohta 6) käytetään vuosivaihtelua σ = " +
-    luku(fo.sigma, 2) + ".", "huom"));
+    "pörssisopimuksella. Kohdan 6 hajontaluvuissa pörssihinnan vuosivaihteluksi " +
+    "oletetaan σ = " + luku(fo.sigma, 2) + " eli noin " +
+    luku(fo.sigma * 100, 0) + " % vuodessa.", "huom"));
   return osio4;
 }
 
@@ -572,12 +564,20 @@ function menneisyysOsio(tulos) {
     osio5.appendChild(summa);
   });
 
-  if (h.best && h.worst) {
-    const paras = solmu("p", "Hybridin paras tapaus: voitti ");
-    paras.appendChild(solmu("strong", luku(h.best.gain, 0) + " €"));
-    paras.appendChild(document.createTextNode(" (päätös " + h.best.start + "). Huonoin: hävisi "));
-    paras.appendChild(solmu("strong", luku(h.worst.gain, 0) + " €"));
-    paras.appendChild(document.createTextNode(" (päätös " + h.worst.start + ")."));
+  if (h.best || h.worst) {
+    const paras = solmu("p", h.best ? "Hybridin paras tapaus: voitti " : "Hybridi ei voittanut kertaakaan. Suurin tappio: hävisi ");
+    if (h.best) {
+      paras.appendChild(solmu("strong", luku(h.best.gain, 0) + " €"));
+      paras.appendChild(document.createTextNode(" (päätös " + h.best.start + ")."));
+      if (h.worst) {
+        paras.appendChild(document.createTextNode(" Huonoin: hävisi "));
+        paras.appendChild(solmu("strong", luku(h.worst.gain, 0) + " €"));
+        paras.appendChild(document.createTextNode(" (päätös " + h.worst.start + ")."));
+      }
+    } else if (h.worst) {
+      paras.appendChild(solmu("strong", luku(h.worst.gain, 0) + " €"));
+      paras.appendChild(document.createTextNode(" (päätös " + h.worst.start + ")."));
+    }
     osio5.appendChild(paras);
   }
   return osio5;
@@ -624,28 +624,15 @@ function suositusOsio(tulos) {
     li1.appendChild(document.createTextNode(" " + voittaja.months + " kuukaudessa."));
     lista.appendChild(li1);
 
-    if (voittaja.risk) {
-      const k = voittaja.risk;
-      const li2 = document.createElement("li");
-      li2.appendChild(document.createTextNode("Se voittaa pörssin "));
-      li2.appendChild(solmu("strong", luku(k.p_better * 100, 0) + " %:ssa"));
-      li2.appendChild(document.createTextNode(
-        " mallinnetuista tapauksista. Kun se häviää, mediaanitappio on noin " +
-        luku(Math.abs(k.median), 0) + " €; parhaassa 5 %:ssa voitto on yli " +
-        luku(Math.max(k.best5, 0), 0) + " €. Juuri tuota epäsymmetriaa sopimuksella " +
-        "ostetaan."));
-      lista.appendChild(li2);
-      lista.appendChild(solmu("li",
-        "Jos kaksi seuraavaa talvea ovat leutoja ja tuulisia, pörssi on todennäköisesti " +
-        "halvempi. Jos jompikumpi talvi on kylmä ja tyyni, tämä sopimus säästää rahaa."));
-    }
+    lista.appendChild(solmu("li",
+      "Jos kaksi seuraavaa talvea ovat leutoja ja tuulisia, pörssi on todennäköisesti " +
+      "halvempi. Jos jompikumpi talvi on kylmä ja tyyni, tämä sopimus säästää rahaa."));
 
     if (ero < 150) {
       const huom = solmu("p",
         "Odotettu ero on pieni — alle 150 € kahdessa vuodessa — joten tämä ei ole " +
         "oikeastaan rahakysymys. Kysymys on siitä, haluatko maksaa hieman katon " +
-        "pahimmasta tapauksesta vai ottaa halvemman keskiarvon ja riskin. Molemmat " +
-        "vastaukset ovat perusteltuja.", "huom");
+        "pahimmasta tapauksesta vai ottaa halvemman keskiarvon ja riskin.", "huom");
       osio6.appendChild(lista);
       osio6.appendChild(huom);
       return osio6;
@@ -678,7 +665,6 @@ function piirra(tulos) {
       "lasketaan varttihintaisilla hinnoilla " + res.quarter_months + " kuukaudelle ja " +
       "tuntihintaisilla hinnoilla " + res.hour_months + " kuukaudelle."));
   }
-  tulos.notes.forEach((note) => yhteenveto.appendChild(solmu("p", note, "huom")));
   box.appendChild(yhteenveto);
 
   box.appendChild(kulutusprofiiliOsio(tulos));
