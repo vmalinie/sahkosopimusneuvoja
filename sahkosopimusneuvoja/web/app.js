@@ -369,20 +369,20 @@ function forwardOsio(f) {
 
   osio3.appendChild(solmu("p",
     (f.seasonality > 0.15
-      ? "Kulutat painotetusti kalliisiin kuukausiin: kausimuotosi nostaa keskihintaa " +
+      ? "Kulutat painotetusti kalliimpina kuukausina: kausimuotosi nostaa keskihintaa " +
         etumerkki(f.seasonality) + " c/kWh markkinan tasaisesta keskiarvosta."
       : f.seasonality < -0.15
-        ? "Kulutat painotetusti halpoihin kuukausiin: kausimuotosi laskee keskihintaa " +
+        ? "Kulutat painotetusti halvempina kuukausina: kausimuotosi laskee keskihintaa " +
           etumerkki(f.seasonality) + " c/kWh markkinan tasaisesta keskiarvosta."
         : "Kulutuksesi on jakautunut vuodelle melko tasaisesti, joten kausimuoto ei " +
           "juuri muuta markkinan keskihintaa.") +
     (f.timing < -0.05
-      ? " Ajoituksesi kuukauden sisällä laskee hintaa edelleen " + luku(-f.timing, 2) +
-        " c/kWh, koska kulutat kuukauden keskimääräistä halvempina tunteina."
+      ? " Ajoituksesi vuorokauden sisällä laskee hintaa edelleen " + luku(-f.timing, 2) +
+        " c/kWh, koska kulutat vuorokauden keskimääräistä halvempina tunteina."
       : f.timing > 0.05
-        ? " Ajoituksesi kuukauden sisällä nostaa hintaa " + luku(f.timing, 2) +
-          " c/kWh, koska kulutat kuukauden keskimääräistä kalliimpina tunteina."
-        : " Ajoituksesi kuukauden sisällä on lähellä keskimääräistä.")));
+        ? " Ajoituksesi vuorokauden sisällä nostaa hintaa " + luku(f.timing, 2) +
+          " c/kWh, koska kulutat vuorokauden keskimääräistä kalliimpina tunteina."
+        : " Ajoituksesi vuorokauden sisällä on lähellä keskimääräistä.")));
   const tiedot = document.createElement("details");
   tiedot.appendChild(solmu("summary", "Näytä kuukausikohtaiset luvut (" + f.months + " kuukautta)"));
   const rivit2 = f.rows.map((r) => [
