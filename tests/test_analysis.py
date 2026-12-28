@@ -41,16 +41,32 @@ def test_profile_monthly_shares_average_over_years():
     assert prof.start == (2024, 1) and prof.end == (2025, 1)
 
 
-def test_profile_hourly_is_average_per_day():
+def test_profile_hourly_is_average_per_hour():
     readings = [
         Reading(dt.datetime(2025, 1, 1, 22, tzinfo=UTC), 2.0, "PT1H"),   # paikallinen klo 0
         Reading(dt.datetime(2025, 1, 2, 22, tzinfo=UTC), 4.0, "PT1H"),   # paikallinen klo 0, toinen päivä
         Reading(dt.datetime(2025, 1, 2, 12, tzinfo=UTC), 3.0, "PT1H"),   # paikallinen klo 14
     ]
     prof = analysis.profile(readings)
-    assert prof.hourly[0] == pytest.approx(3.0)           # 6 kWh / 2 päivää
-    assert prof.hourly[14] == pytest.approx(1.5)          # 3 kWh / 2 päivää
+    assert prof.hourly[0] == pytest.approx(3.0)           # 6 kWh / 2 tuntia
+    assert prof.hourly[14] == pytest.approx(3.0)          # 3 kWh / 1 tunti
     assert prof.hourly[5] == 0.0
+
+
+def test_profile_hourly_uses_helsinki_daylight_time():
+    # Heinäkuussa Suomi on UTC+3: 3.7.2025 klo 03 UTC on klo 6 paikallista.
+    readings = [Reading(dt.datetime(2025, 7, 3, 3, tzinfo=UTC), 5.0, "PT1H")]
+    prof = analysis.profile(readings)
+    assert prof.hourly[6] == pytest.approx(5.0)
+    assert prof.hourly[5] == 0.0
+
+
+def test_profile_hourly_is_a_rate_with_quarter_hours():
+    readings = [
+        Reading(dt.datetime(2025, 1, 1, 22, m, tzinfo=UTC), 0.25, "PT15M") for m in (0, 15, 30, 45)
+    ]
+    prof = analysis.profile(readings)
+    assert prof.hourly[0] == pytest.approx(1.0)           # 1 kWh / 1 tunti
 
 
 def test_profile_empty_selection_is_an_error():

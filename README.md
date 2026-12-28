@@ -69,9 +69,10 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   Energiavaraston hintatilastosta lähimmässä kulutusluokassa, neljännesvuosittain
   48 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh
 - Käyttöliittymä: yhteenveto (keskimääräinen vuosi taulukon kuukausikeskiarvoista ja
-  mittausvälin vaihdos 60 -> 15 min), valkoiset kuvaajakortit (tuntijakauma, forward-käyrä
-  ja oma kulutus), §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §5 menneet
-  päätökset, §6 suositus lukuineen
+  mittausvälin vaihdos 60 -> 15 min), valkoiset kuvaajakortit (tuntijakauma Suomen
+  oikealla kellonajalla kesäaika mukaan lukien, forward-käyrä ja oma kulutus),
+  §4 tarjousvertailu perusmaksuineen ja kannattavuusrajana, §5 menneet päätökset,
+  §6 suositus lukuineen
 
 **Vaihe 3 — laskenta ja tulosten näyttö (valmis).**
 - `analysis.py`: kulutusprofiili (kuukausiosuudet, keskimääräinen vuosi, keskimääräinen
@@ -112,7 +113,7 @@ sahkosopimusneuvoja/
     index.html      sivu
     tyyli.css       ulkoasu
     app.js          tiedoston luku, ajanjakson oletukset, tuloksen piirto
-tests/              pytest-testit (75)
+tests/              pytest-testit (77)
 pyproject.toml
 ```
 

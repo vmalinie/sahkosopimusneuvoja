@@ -1,7 +1,8 @@
 """Laskenta: kulutusprofiili, kulutusvaikutus ja sopimusten hinnat.
 
-Kaikki hinnat ovat kuluttajahintoja eli c/kWh sisältäen arvonlisäveron. Kulutus on
-kWh:ina paikallisen ajan (UTC+2) mukaan ryhmiteltynä, kuten consumption.py:ssä.
+Kaikki hinnat ovat kuluttajahintoja eli c/kWh sisältäen arvonlisäveron. Kuukausisummat
+on ryhmitelty paikallisen ajan (UTC+2) mukaan kuten consumption.py:ssä; tuntijakauma
+käyttää Suomen todellista kelloa (kesäaika mukana).
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import datetime as dt
 from dataclasses import dataclass
 
 from . import consumption
+from .config import HELSINKI
 from .consumption import Reading
 from .sources import oomi
 from .sources.oomi import Offer
@@ -91,14 +93,18 @@ def profile(
         raise AnalysisError("kulutus on nolla valitulla jaksolla")
     shares = {month: kwh / annual_kwh for month, kwh in by_month.items()}
 
-    hourly_sums: dict[int, float] = {}
-    days: set[str] = set()
-    for reading in chosen:
-        local = reading.local_start
-        hourly_sums[local.hour] = hourly_sums.get(local.hour, 0.0) + reading.kwh
-        days.add(local.date().isoformat())
+    # Tuntijakauma Suomen oikealla kellonajalla (kesäaika mukana) ja
+    # keskimääräisenä tehona: kWh jaettuna niiden tuntien määrällä, joilta
+    # kyseisen tunnin lukemia on.
+    hourly_kwh: dict[int, float] = {}
+    hourly_hours: dict[int, float] = {}
+    for reading, seconds in zip(chosen, _durations(chosen)):
+        hour = reading.start.astimezone(HELSINKI).hour
+        hourly_kwh[hour] = hourly_kwh.get(hour, 0.0) + reading.kwh
+        hourly_hours[hour] = hourly_hours.get(hour, 0.0) + seconds / 3600.0
     hourly = {
-        hour: hourly_sums.get(hour, 0.0) / len(days) for hour in range(24)
+        hour: hourly_kwh[hour] / hourly_hours[hour] if hourly_hours.get(hour) else 0.0
+        for hour in range(24)
     }
 
     peak = max(shares, key=shares.get)

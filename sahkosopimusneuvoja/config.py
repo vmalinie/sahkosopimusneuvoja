@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 SEED_DIR = PACKAGE_DIR / "data" / "seed"
@@ -12,6 +13,10 @@ SEED_DIR = PACKAGE_DIR / "data" / "seed"
 # Aikavyöhyke: suomen aika UTC+2 sellaisenaan (kesäaikaa ei huomioida, kuten ei
 # kulutusdatassakaan — Datahubin lukemat ovat UTC:tä ja kellonajat tulkitaan +2:lla).
 TZ_LOCAL = dt.timezone(dt.timedelta(hours=2), "UTC+2")
+
+# Todellinen Suomen aika kesäaikoineen. Sitä käytetään vain tuntijakaumassa
+# (kulutus vuorokauden tunneittain), jotta kellonajat vastaavat oikeaa kelloa.
+HELSINKI = ZoneInfo("Europe/Helsinki")
 
 # Sähkön arvonlisävero Suomessa:
 #   24 %   1.12.2022 asti
