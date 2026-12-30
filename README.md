@@ -34,12 +34,10 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
   tunnille; ALV 24 % / 10 % (1.12.2022-30.4.2023) / 24 % / 25,5 % (1.9.2024-);
   varttitunnit keskiarvotetaan tunneiksi. Välimuistiin tallennetaan veroton EUR/MWh,
   joten ALV-muunnos tehdään vasta luettaessa.
-  Ristiintarkistus aiempaan kuukausisarjaan (60 kk): 59/60 kk eroaa alle 0,05 c/kWh,
-  2023-11 eroaa 0,17 c/kWh (2 %)
 - Futuurit: Euronextin selvityshinnat, Suomen alue = järjestelmähinta + EPAD
   (NSBM+HLBM, NSBQ+HLBQ, NSBY+HLBY), käyrä 24 kk: kuukaudet -> neljännekset -> vuodet
 - Oomi: oomi.fi:n tuotekortit (hinta, yksikkö, etiketti, kampanja) + CSV-tilannekuva;
-  12 kuukauden määräaikaiset ja Oomi Vakaa jätetään pois (`drop_short_terms`),
+  12 kuukauden määräaikaiset ja Oomi Vakaa jätetään pois,
   vertailussa vain 24 kk määräaikaiset ja pörssisopimus
 - Kiinteät: Energiaviraston hintahistoria (mukana toimitettu tiedosto; sivusto 403)
 - Välimuisti `~/.cache/sahkosopimusneuvoja` (tai `SAHKOSOPIMUSNEUVOJA_CACHE`)
@@ -60,13 +58,9 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 **Vaihe 5 — tarjoukset futuurihinnalla ja suositus (valmis).**
 - `forward_offers.py`: jokainen Oomi-tarjous hinnoitellaan samalle horisontille kuin
   futuurikäyrä (pörssi = hinta × (1 + kv) + marginaali, hybridi = hinta + hinta × kv,
-  kiinteä = hinta, kausi = talvella kiinteä ja muulloin pörssi kesämarginaalilla;
+  kiinteä = hinta;
   kulutusvaikutus lisätään euroina, ei kerrota sopimuksen hintaa) sekä
   perusmaksut kampanja huomioiden; `vs_spot_eur` vertaa samanpituiseen pörssijaksoon
-- `recommend()`: hintariskin hajotelma 40 000 satunnaisella hintapolulla
-  (keskiarvon säilyttävä lognormaali, σ = 0,45/vuosi eli n. 45 %:n keskihajonta
-  pörssihinnan vuositasolle, lattia 3,0 c/kWh):
-  todennäköisyys voittaa pörssi, mediaani- ja häntätappiot, paras 5 %
 - `history.py`: sama päätös menneisyydessä — päätöshetken 2 vuoden kiinteä hinta
   Energiaviraston hintatilastosta aina kulutusluokassa L2, neljännesvuosittain
   36 kk taakse ja kuukausittain 11 kk taakse, hybridin alennus 0,8 c/kWh;
