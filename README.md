@@ -5,10 +5,10 @@ hybridisopimus ja kiinteähintainen sopimus rinnakkain, oman mitatun kulutuksen 
 markkinan hintojen pohjalta. Paikallinen web-käyttöliittymä: kulutustiedosto ei
 poistu koneeltasi.
 
-![Sähkösopimusneuvoja: kulutustiedosto, yhteenveto ja kulutusprofiili](docs/alku.png)
+![Sähkösopimusneuvoja: koko raportti yhtenä kuvana](docs/nakyma.png)
 
-*Kuvassa on tekijän oma todellinen kulutus (noin 17 000 kWh/vuosi); itse tiedostoa ei
-ole julkaistu.*
+*Kuvassa on koko raportti ja tekijän oma todellinen kulutus (noin 17 000 kWh/vuosi);
+itse tiedostoa ei ole julkaistu.*
 
 ## Näin ajat sen
 
@@ -52,13 +52,6 @@ projektin mukana (`sahkosopimusneuvoja/data/seed/`).
    maksaneet, jos päätös olisi tehty aiemmin (Energiaviraston 2 vuoden kiinteiden
    hintahistoria).
 6. **Suositus** – halvin tarjous lukuineen ja lyhyt kuvaus hintariskistä.
-
-<details open>
-<summary>Koko raportti yhtenä kuvana</summary>
-
-![Koko raportti: Sähkösopimusneuvoja kuusiosaisena](docs/nakyma.png)
-
-</details>
 
 ## Tietosuoja
 
