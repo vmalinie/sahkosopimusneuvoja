@@ -350,7 +350,7 @@ function kulutusvaikutusOsio(tulos) {
 function forwardOsio(f) {
   const osio3 = osio("3. Mitä futuurimarkkina tarkoittaa kulutuksellesi");
   osio3.appendChild(solmu("p",
-    "Futuurikäyrä on markkinan hinta tälle hetkelle: selvityspäivä " + f.as_of +
+    "Futuurikäyrä on markkinan hinta: selvityspäivä " + f.as_of +
     ". Käyrä kattaa " + f.months + " kuukautta (" + f.start + " – " + f.end + ")."));
 
   const rivit = [
