@@ -7,8 +7,8 @@ poistu koneeltasi.
 
 ![Sähkösopimusneuvoja: kulutustiedosto, yhteenveto ja kulutusprofiili](docs/alku.png)
 
-*Kuvissa on tekijän oma todellinen kulutus (noin 17 000 kWh/vuosi); itse tiedostoa ei
-ole julkaistu. Katso koko sivu [yhtenä kuvana](docs/nakyma.png).*
+*Kuvassa on tekijän oma todellinen kulutus (noin 17 000 kWh/vuosi); itse tiedostoa ei
+ole julkaistu.*
 
 ## Näin ajat sen
 
@@ -53,7 +53,12 @@ projektin mukana (`sahkosopimusneuvoja/data/seed/`).
    hintahistoria).
 6. **Suositus** – halvin tarjous lukuineen ja lyhyt kuvaus hintariskistä.
 
-![Suositus ja oheismateriaali](docs/suositus.png)
+<details open>
+<summary>Koko raportti yhtenä kuvana</summary>
+
+![Koko raportti: Sähkösopimusneuvoja kuusiosaisena](docs/nakyma.png)
+
+</details>
 
 ## Tietosuoja
 
