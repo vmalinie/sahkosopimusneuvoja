@@ -252,19 +252,23 @@ def latest_cache() -> Path | None:
 
 
 def ensure_curve(today: dt.date | None = None) -> tuple[ForwardCurve, str | None]:
-    """Palauta käyrä: tämän päivän välimuistista, uusimmasta tallennetusta tai verkosta.
+    """Palauta käyrä: tämän päivän välimuistista tai verkosta, hätätilassa uusimmasta.
 
-    Palauttaa (käyrä, huomautus). Huomautus kertoo, jos käyrä on vanhemmalta päivältä.
+    Jos tälle päivälle ei ole vielä välimuistia, käyrä haetaan verkosta ja tallennetaan.
+    Jos haku epäonnistuu, palataan uusimpaan tallennettuun käyrään; huomautus kertoo
+    silloin sekä haun että selvityspäivän. Palauttaa (käyrä, huomautus).
     """
     today = today or dt.date.today()
-    path = _cache_path(today)
-    if path.exists():
+    if _cache_path(today).exists():
         return fetch_curve(today), None
-    latest = latest_cache()
-    if latest is not None:
+    try:
+        return fetch_curve(today), None
+    except (FuturesError, RuntimeError) as exc:
+        latest = latest_cache()
+        if latest is None:
+            raise
         day = dt.date.fromisoformat(latest.stem.rsplit("_", 1)[-1])
         curve = fetch_curve(day)
         note = (f"futuurikäyrä on välimuistista (haettu {day.isoformat()}), "
-                f"selvityspäivä {curve.as_of.isoformat()}")
+                f"selvityspäivä {curve.as_of.isoformat()}: {exc}")
         return curve, note
-    return fetch_curve(today), None

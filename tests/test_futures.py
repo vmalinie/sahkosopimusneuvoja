@@ -109,3 +109,56 @@ def test_year_block_stays_flat_without_previous_year():
     raw = {f"2028-{m:02d}": (60.0, "year") for m in range(1, 13)}
     spread = futures.spread_year_blocks(raw)
     assert all(spread[key][0] == 60.0 for key in raw)
+
+
+def _fake_series(calls, day=dt.date(2026, 12, 23), system=100.0, epad=-20.0):
+    def fake(product, expiry, sessions=2):
+        calls.append(product)
+        return {day: system if product.startswith("NSB") else epad}
+
+    return fake
+
+
+def test_ensure_curve_fetches_when_today_has_no_cache(monkeypatch):
+    calls = []
+    monkeypatch.setattr(futures, "fetch_series", _fake_series(calls))
+    curve, note = futures.ensure_curve(dt.date(2026, 12, 27))
+    assert note is None
+    assert curve.as_of == dt.date(2026, 12, 23)
+    assert calls                                    # verkosta haettiin
+    assert futures.latest_cache().name == "forward_curve_2026-12-27.json"
+
+
+def test_ensure_curve_reuses_todays_cache_without_network(monkeypatch):
+    calls = []
+    monkeypatch.setattr(futures, "fetch_series", _fake_series(calls))
+    futures.ensure_curve(dt.date(2026, 12, 27))
+    count = len(calls)
+    curve, note = futures.ensure_curve(dt.date(2026, 12, 27))
+    assert len(calls) == count
+    assert note is None
+    assert curve.as_of == dt.date(2026, 12, 23)
+
+
+def test_ensure_curve_falls_back_to_latest_cache_when_fetch_fails(monkeypatch):
+    calls = []
+    monkeypatch.setattr(futures, "fetch_series", _fake_series(calls))
+    tallennettu, _ = futures.ensure_curve(dt.date(2026, 12, 27))
+
+    def rikki(product, expiry, sessions=2):
+        raise futures.FuturesError("verkko alhaalla")
+
+    monkeypatch.setattr(futures, "fetch_series", rikki)
+    curve, note = futures.ensure_curve(dt.date(2026, 12, 28))
+    assert curve.prices == tallennettu.prices
+    assert curve.as_of == dt.date(2026, 12, 23)
+    assert "välimuistista" in note and "2026-12-27" in note
+
+
+def test_ensure_curve_raises_when_fetch_fails_and_no_cache(monkeypatch):
+    def rikki(product, expiry, sessions=2):
+        raise futures.FuturesError("verkko alhaalla")
+
+    monkeypatch.setattr(futures, "fetch_series", rikki)
+    with pytest.raises(futures.FuturesError):
+        futures.ensure_curve(dt.date(2026, 12, 27))

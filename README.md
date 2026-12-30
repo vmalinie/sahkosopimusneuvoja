@@ -45,8 +45,8 @@ python3 -m sahkosopimusneuvoja.collect kiinteat
 **Vaihe 4 — futuurimarkkinan hinta kulutukselle (valmis).**
 - `sources/futures.py`: vuosisopimuksen hinta jaetaan kuukausille edellisen 12 kuukauden
   kausimuodolla (vuosihinta on vuosikeskiarvo), skaalattuna niin että keskiarvo säilyy;
-  `ensure_curve()` lukee tämän päivän välimuistin, uusimman tallennetun käyrän tai hakee
-  verkosta
+  `ensure_curve()` lukee tämän päivän välimuistin tai hakee verkosta; jos haku epäonnistuu,
+  se palaa uusimpaan tallennettuun käyrään huomautuksen kera
 - `forward.py`: kulutusvaikutuksen suhteellinen arvo kalenterikuukausittain (tammikuu =
   mitattujen tammikuiden keskiarvo) ja kolmiosainen hajotelma 24 kk horisontille:
   `A` markkinan keskihinta, `W` kausimuodolla painotettu, `W_t` ajoituksella painotettu
